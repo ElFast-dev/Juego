@@ -28,13 +28,13 @@ func _run_smoke_test() -> void:
 			_fail("La clase requerida no está registrada: " + required_class)
 			return
 
-	var terrain := ClassDB.instantiate("VoxelTerrain")
-	var generator := ClassDB.instantiate("VoxelGeneratorFlat")
-	var mesher := ClassDB.instantiate("VoxelMesherBlocky")
-	var library := ClassDB.instantiate("VoxelBlockyLibrary")
-	var empty_model := ClassDB.instantiate("VoxelBlockyModelEmpty")
-	var cube_model := ClassDB.instantiate("VoxelBlockyModelCube")
-	var viewer := ClassDB.instantiate("VoxelViewer")
+	var terrain: Object = ClassDB.instantiate("VoxelTerrain")
+	var generator: Object = ClassDB.instantiate("VoxelGeneratorFlat")
+	var mesher: Object = ClassDB.instantiate("VoxelMesherBlocky")
+	var library: Object = ClassDB.instantiate("VoxelBlockyLibrary")
+	var empty_model: Object = ClassDB.instantiate("VoxelBlockyModelEmpty")
+	var cube_model: Object = ClassDB.instantiate("VoxelBlockyModelCube")
+	var viewer: Object = ClassDB.instantiate("VoxelViewer")
 
 	if (
 		terrain == null
