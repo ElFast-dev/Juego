@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-25  
 **Estado:** [EN DESARROLLO]  
-**Workflow:** https://github.com/ElFast-dev/Juego/actions/runs/51863831844
+**Workflow más reciente:** https://github.com/ElFast-dev/Juego/actions/runs/51865135725 (fallo de comprobación getconf, con el emulador ya arrancado).
 
 ## Entorno fijado
 
@@ -32,9 +32,9 @@ También fue necesario pasar a Godot una ruta absoluta para la salida del APK y 
 
 ## Comprobaciones pendientes
 
-El workflow vigente `51863831844` está en el paso «Instalar y ejecutar en emulador Android de 16 KB». Se añadió un paso para habilitar los permisos KVM del runner Linux, siguiendo la recomendación de la acción del emulador. Todavía no se ha confirmado:
+El workflow `51865135725` finalizó con fallo en la lectura de `getconf PAGE_SIZE`: el comando devolvió una cadena vacía. El emulador sí arrancó y ADB lo reconoció. La nueva versión del workflow conserva `getconf` y añade el respaldo `KernelPageSize` de `/proc/self/smaps`. Todavía no se ha confirmado:
 
-- que `adb shell getconf PAGE_SIZE` devuelva `16384`;
+- que uno de los métodos documentados (`getconf PAGE_SIZE` o `KernelPageSize` en `/proc/self/smaps`) confirme `16384` bytes;
 - que el APK se instale y arranque en el emulador;
 - que Logcat registre `VOXEL_ANDROID_SMOKE_TEST: PASS`.
 
@@ -43,3 +43,13 @@ Por tanto, el resultado global sigue siendo **[EN DESARROLLO]**, no [TERMINADO].
 ## Próximo criterio de cierre
 
 Marcar la prueba técnica como [TERMINADO] solo si el workflow concluye con éxito y los tres puntos pendientes quedan confirmados. Si el runtime Android falla, registrar el error y no cambiar de motor o extensión sin autorización del director.
+
+
+## Incidencia y corrección en curso
+
+El log del workflow 51865135725 muestra que el emulador terminó el arranque (ADB: `emulator-5554 device`) pero la salida de `adb shell getconf PAGE_SIZE` fue vacía. La comprobación detuvo el script antes de instalar el APK. No se ha observado un error de carga de Voxel Tools en Android, porque la aplicación todavía no se llegó a iniciar.
+
+AOSP documenta `KernelPageSize` en `/proc/<pid>/smaps` como otra forma de obtener el tamaño de página. Se añadió ese respaldo al workflow; la prueba solo continúa si muestra `16 kB`.
+
+Fuente: https://source.android.com/docs/core/architecture/16kb-page-size/getting-page-size
+
