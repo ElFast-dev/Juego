@@ -1,0 +1,13 @@
+; Proyecto de prueba técnica aislado. No es el proyecto jugable.
+config_version=5
+
+[application]
+
+config/name="Voxel Tools Android Smoke Test"
+run/main_scene="res://scenes/smoke_test.tscn"
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/default_filters/use_nearest_mipmap_filter=false
