@@ -35,7 +35,7 @@ jobs:
       - name: Configurar herramientas Android
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: "platform-tools platforms;android-36 build-tools;36.1.0"
+          packages: "platform-tools platforms;android-36 build-tools;36.1.0 cmdline-tools;latest ndk;29.0.14206865 cmake;3.22.1"
 
       - name: Descargar Godot 4.8 estable
         shell: bash
