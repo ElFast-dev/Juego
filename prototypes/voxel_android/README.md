@@ -66,7 +66,7 @@ El verificador exige las bibliotecas debug/release ARM64 y x86_64 de Voxel Tools
 
 Además de Godot y Voxel Tools, se necesita:
 - JDK 17.
-- Android SDK con Platform 36, Build Tools 36.1.0 y Platform Tools.
+- Android SDK con Platform 36, Build Tools 36.1.0, Platform Tools, Command-line Tools latest, NDK 29.0.14206865 y CMake 3.22.1.
 - Las plantillas oficiales de exportación Godot 4.8.
 - Un emulador Android compatible con una imagen de sistema de páginas de 16 KB, o un dispositivo físico adecuado.
 
