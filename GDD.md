@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 0.4  
+> **Versión del documento:** 0.5  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -296,7 +296,7 @@ Documentación: [prototypes/voxel_android/README.md](prototypes/voxel_android/RE
 
 ## 18. Resultados parciales de la prueba Android
 
-**Estado global:** [EN DESARROLLO]. El workflow de GitHub Actions `51863154344` está en ejecución en el paso de instalación y ejecución del APK en el emulador Android de 16 KB.
+**Estado global:** [EN DESARROLLO]. El workflow más reciente de GitHub Actions `51863831844` está en ejecución en el paso de instalación y ejecución del APK en el emulador Android de 16 KB. Se añadió una preparación previa de KVM para el runner Linux siguiendo las recomendaciones de la acción Android Emulator Runner.
 
 **[TERMINADO] Comprobaciones superadas**
 - Godot 4.8 estable cargó Voxel Tools GDExtension v1.7x en Linux x86_64.
@@ -314,5 +314,5 @@ Documentación: [prototypes/voxel_android/README.md](prototypes/voxel_android/RE
 
 La prueba no se marcará como terminada hasta que el workflow concluya y se registren sus resultados. El éxito del test Linux, la inspección ELF y la exportación del APK no demuestran por sí mismos que el runtime Android funcione.
 
-Ejecución: [GitHub Actions — Validación técnica voxel Android](https://github.com/ElFast-dev/Juego/actions/runs/51863154344).
+Ejecución anterior (sin preparación explícita de KVM): [GitHub Actions 51863154344](https://github.com/ElFast-dev/Juego/actions/runs/51863154344).\n\nEjecución vigente (preparación KVM añadida): [GitHub Actions 51863831844](https://github.com/ElFast-dev/Juego/actions/runs/51863831844).
 
