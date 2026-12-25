@@ -10,8 +10,9 @@ Esta prueba está aislada del futuro proyecto jugable. Su única finalidad es co
 2. Las clases esenciales de Voxel Tools se registran y pueden instanciarse.
 3. Puede configurarse un terreno voxel de bloques, generarse alrededor de un visor y editarse un vóxel.
 4. Las bibliotecas Android ARM64 y x86_64 incluidas en Voxel Tools cumplen la alineación ELF de 16 KB.
+5. Todas las bibliotecas nativas de 64 bits incluidas en el APK final —incluidas las bibliotecas del propio motor Godot— cumplen la alineación ELF de 16 KB.
 5. El proyecto puede exportarse como APK Android con las plantillas oficiales de Godot 4.8.
-6. El APK puede instalarse y ejecutar la prueba voxel en un emulador Android con páginas de memoria de 16 KB.
+6. El APK puede instalarse e inicializar Godot y Voxel Tools en un emulador Android con páginas de memoria de 16 KB.
 
 ## Dependencias fijadas
 
@@ -53,9 +54,13 @@ El script termina el proceso con código cero si puede generar el terreno y modi
 ```sh
 python3 prototypes/voxel_android/scripts/verify_android_libraries.py \
   --project prototypes/voxel_android
+
+python3 prototypes/voxel_android/scripts/verify_android_libraries.py \
+  --project prototypes/voxel_android \
+  --apk prototypes/voxel_android/build/voxel-android-debug.apk
 ```
 
-El verificador exige las bibliotecas debug/release ARM64 y x86_64, valida su arquitectura ELF y comprueba la alineación de sus segmentos PT_LOAD para páginas de 16 KB.
+El verificador exige las bibliotecas debug/release ARM64 y x86_64 de Voxel Tools, valida su arquitectura ELF y comprueba la alineación de sus segmentos PT_LOAD para páginas de 16 KB. Con `--apk`, inspecciona además todas las bibliotecas `.so` de ARM64 y x86_64 que contiene el APK final, incluidas las bibliotecas del motor.
 
 ## Exportar localmente para Android
 
@@ -84,11 +89,12 @@ El workflow `.github/workflows/voxel-android-validation.yml` realiza las comprob
 4. Descargar y verificar las plantillas oficiales Godot 4.8.
 5. Configurar JDK 17 y Android SDK Platform 36 / Build Tools 36.1.0.
 6. Exportar el APK de depuración.
-7. Verificar alineación APK de 16 KB y metadatos de API 36/arquitecturas.
-8. En el runner Linux, preparar los permisos de KVM si `/dev/kvm` está disponible, para permitir la aceleración de hardware del emulador.
-9. Arrancar un emulador Android API 36 con imagen `google_apis_ps16k`.
-10. Comprobar el tamaño de página primero con `adb shell getconf PAGE_SIZE`; si no devuelve un valor, consultar `KernelPageSize` en `/proc/self/smaps`, siguiendo la documentación de AOSP. La prueba solo continúa si se confirma 16384 bytes.
-11. Instalar y ejecutar el APK y comprobar el resultado de la prueba voxel en Logcat.
+7. Verificar la alineación ELF de todas las bibliotecas nativas de 64 bits del APK final.
+8. Verificar alineación ZIP del APK de 16 KB y metadatos de API 36/arquitecturas.
+9. En el runner Linux, preparar los permisos de KVM si `/dev/kvm` está disponible, para permitir la aceleración de hardware del emulador.
+10. Arrancar un emulador Android API 36 con imagen `google_apis_ps16k`.
+11. Comprobar el tamaño de página primero con `adb shell getconf PAGE_SIZE`; si no devuelve un valor, consultar `KernelPageSize` en `/proc/self/smaps`, siguiendo la documentación de AOSP. La prueba solo continúa si se confirma 16384 bytes.
+12. Instalar y ejecutar el APK y comprobar el resultado de la prueba voxel en Logcat.
 
 El workflow usa acciones de código abierto fijadas a commits concretos. Los SDK y emuladores Android tienen sus propias condiciones de licencia; no se introducen servicios de pago ni claves persistentes.
 
@@ -100,7 +106,8 @@ El workflow usa acciones de código abierto fijadas a commits concretos. Los SDK
 - Construcción de una biblioteca mínima de bloques.
 - Configuración de VoxelTerrain, VoxelGeneratorFlat, VoxelMesherBlocky y VoxelViewer.
 - Generación de datos, lectura y edición de un vóxel.
-- Existencia de bibliotecas Android debug/release ARM64 y x86_64 y compatibilidad ELF de 16 KB.
+- Existencia y compatibilidad ELF de 16 KB para las bibliotecas Android debug/release ARM64 y x86_64 de Voxel Tools.
+- Compatibilidad ELF de 16 KB para todas las bibliotecas nativas de 64 bits empaquetadas en el APK final, incluyendo `libgodot_android.so` y cualquier runtime nativo.
 - Exportación y alineación del APK.
 - Instalación y ejecución en emulador Android con páginas de memoria de 16 KB.
 
@@ -117,7 +124,8 @@ La prueba técnica se podrá marcar como terminada cuando:
 - El workflow automatizado pase de principio a fin.
 - El proyecto cargue Voxel Tools y la prueba voxel termine correctamente.
 - Los binarios Android incluidos sean compatibles con páginas de 16 KB.
-- El APK se exporte, esté alineado correctamente y se instale/ejecute en el emulador de 16 KB.
+- Todas las bibliotecas nativas del APK, tanto del motor como de las extensiones, superen la comprobación ELF de 16 KB.
+- El APK se exporte, esté alineado correctamente, se instale y ejecute el test voxel en el emulador de 16 KB.
 - Se documenten las limitaciones de rendimiento y cualquier validación física que todavía falte.
 
 Un fallo no se debe ocultar ni resolver cambiando silenciosamente de tecnología. Cualquier sustitución de Voxel Tools o cambio de motor se presentará al director antes de implementarse.
@@ -133,3 +141,10 @@ Si el comando no está disponible o no devuelve un valor, utiliza el método alt
 
 La salida debe indicar `16 kB`. Cualquier otro valor o una salida no verificable detiene la prueba.
 Fuente: https://source.android.com/docs/core/architecture/16kb-page-size/getting-page-size
+
+
+### Incidencia detectada en el emulador
+
+En el workflow 51865829228, el emulador confirmó un tamaño de página de 16384 bytes, el APK se instaló correctamente y Android intentó iniciar Godot. El proceso terminó con `SIGBUS` dentro de `linker64` durante la carga de `GodotLib`, antes de que el motor y Voxel Tools llegaran a inicializarse.
+
+Por ese motivo, el verificador se amplió para revisar también las bibliotecas nativas del motor incluidas en el APK final. No se debe asumir que el fallo corresponde a Voxel Tools hasta identificar la biblioteca ELF afectada.
