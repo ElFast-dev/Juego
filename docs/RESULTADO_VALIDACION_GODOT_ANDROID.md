@@ -92,3 +92,19 @@ Documentación oficial:
 - https://developer.android.com/build/releases/past-releases/agp-3-6-0-release-notes
 
 Ejecución vigente: https://github.com/ElFast-dev/Juego/actions/runs/51867158308.
+
+
+## Requisitos del entorno Gradle
+
+Al revisar la documentación oficial de Godot 4.8 se detectó que el entorno Android de CI necesitaba más paquetes que los usados inicialmente. La guía manual oficial exige:
+- JDK 17.
+- Platform Tools.
+- Android Platform 36.
+- Build Tools 36.1.0.
+- Command-line Tools latest.
+- NDK 29.0.14206865.
+- CMake 3.22.1.
+
+Se actualizó la acción de setup Android para instalar todos estos componentes antes de exportar el preset Gradle. La ejecución 51867158308 no contiene este último ajuste; la siguiente ejecución será la que permita valorar la exportación Gradle con el entorno completo.
+
+Fuente: https://docs.godotengine.org/en/4.8/tutorials/export/exporting_for_android.html
