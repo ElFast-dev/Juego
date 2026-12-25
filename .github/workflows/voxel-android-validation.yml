@@ -130,7 +130,7 @@ jobs:
           grep -F "x86_64" "$RUNNER_TEMP/apk-badging.txt"
 
       - name: Instalar y ejecutar en emulador Android de 16 KB
-        uses: a421e43855164a8197daf9d8d40fe71c6996bb0d # ReactiveCircus/android-emulator-runner v2.38.0
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 36
           target: google_apis_ps16k
