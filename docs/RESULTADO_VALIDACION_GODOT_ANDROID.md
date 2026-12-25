@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-25  
 **Estado:** [EN DESARROLLO]  
-**Workflow:** https://github.com/ElFast-dev/Juego/actions/runs/51863154344
+**Workflow:** https://github.com/ElFast-dev/Juego/actions/runs/51863831844
 
 ## Entorno fijado
 
@@ -32,7 +32,7 @@ También fue necesario pasar a Godot una ruta absoluta para la salida del APK y 
 
 ## Comprobaciones pendientes
 
-El job está actualmente en el paso «Instalar y ejecutar en emulador Android de 16 KB». Todavía no se ha confirmado:
+El workflow vigente `51863831844` está en el paso «Instalar y ejecutar en emulador Android de 16 KB». Se añadió un paso para habilitar los permisos KVM del runner Linux, siguiendo la recomendación de la acción del emulador. Todavía no se ha confirmado:
 
 - que `adb shell getconf PAGE_SIZE` devuelva `16384`;
 - que el APK se instale y arranque en el emulador;
