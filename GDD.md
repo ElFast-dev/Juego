@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 0.1  
+> **Versión del documento:** 0.2  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -46,6 +46,7 @@ La intención general puede resumirse como «Minecraft orientado a la gestión d
 - **[APROBADO]** Presentación: mundo 3D de vóxeles.
 - **[APROBADO]** Cámara: primera persona.
 - **[APROBADO]** Papel del jugador: líder de la colonia.
+- **[APROBADO]** Plataforma objetivo: Android.
 - **[PROPUESTA]** Géneros o capas secundarias posibles: construcción, supervivencia, simulación ambiental y exploración. Su peso y alcance deben decidirse.
 
 ### 1.3. Referencias de intención
@@ -191,12 +192,14 @@ No se ha aprobado una dirección artística o sonora detallada. No se generarán
 - **[APROBADO]** No se deben generar imágenes mediante inteligencia artificial.
 - **[APROBADO]** El director decide las características del juego y autoriza el alcance.
 - **[APROBADO]** La calidad y la estabilidad tienen prioridad sobre la cantidad de funciones.
+- **[APROBADO]** Plataforma objetivo: Android. La versión mínima de Android, la gama de dispositivos y los requisitos de rendimiento todavía no están definidos.
 
 ### 12.2. Decisiones técnicas pendientes
 
-- **[IDEA]** Seleccionar motor de juego.
+- **[IDEA]** Seleccionar motor de juego y versión.
 - **[IDEA]** Seleccionar lenguaje y herramientas de desarrollo.
-- **[IDEA]** Definir objetivos de plataforma y hardware.
+- **[IDEA]** Definir versión mínima de Android, gama de dispositivos y objetivos de rendimiento.
+- **[IDEA]** Definir renderizador móvil, compatibilidad de GPU y requisitos de memoria de 16 KB.
 - **[IDEA]** Diseñar arquitectura de vóxeles, guardado, generación procedural y simulación.
 - **[IDEA]** Definir estrategia de rendimiento, pruebas y automatización.
 
@@ -216,7 +219,7 @@ No se debe iniciar una implementación de juego basándose únicamente en esta p
 
 Estas cuestiones no deben resolverse por suposición:
 
-1. ¿Qué motor y plataformas se deben considerar? La decisión requiere investigación comparativa.
+1. ¿Se aprueba Godot 4.8 como motor candidato y Voxel Tools GDExtension como primera tecnología a validar? La recomendación y sus riesgos están en la investigación técnica Android.
 2. ¿Qué acciones directas puede realizar el jugador además de dirigir la colonia?
 3. ¿Qué grado de autonomía deben tener los habitantes?
 4. ¿Qué reglas concretas debe tener el agua y qué fenómenos se simularán?
@@ -231,6 +234,7 @@ Estas cuestiones no deben resolverse por suposición:
 |---|---|---|---|
 | 2026-12-25 | [APROBADO] | Juego voxel de gestión de colonias en primera persona. | Decisión del director en la conversación del proyecto. |
 | 2026-12-25 | [APROBADO] | El jugador desempeña el papel de líder de la colonia. | Decisión del director. |
+| 2026-12-25 | [APROBADO] | Android es la plataforma objetivo. | Decisión del director. |
 | 2026-12-25 | [APROBADO] | El mundo es procedural. | Decisión del director. |
 | 2026-12-25 | [APROBADO] | Simulación ambiental simplificada. | Decisión del director. |
 | 2026-12-25 | [APROBADO] | Combinación de modificación directa del terreno e ingeniería ambiental. | Opción C elegida por el director. |
@@ -244,3 +248,14 @@ Estas cuestiones no deben resolverse por suposición:
 ## Regla de mantenimiento
 
 Toda nueva decisión aprobada debe reflejarse aquí con su fecha y origen. Toda propuesta debe permanecer identificada como propuesta hasta que el director la apruebe. Cuando una funcionalidad se implemente, debe pasar por `[EN DESARROLLO]` y luego a `[TERMINADO]` solo después de verificarse. El GDD debe describir el estado real del proyecto, no el estado deseado.
+
+
+## 16. Investigación técnica de motores para Android
+
+**[TERMINADO]** Se realizó una investigación comparativa de Godot, Unity y Unreal Engine teniendo en cuenta el objetivo Android, la naturaleza voxel del mundo, las restricciones de coste, el renderizado móvil, las licencias y la compatibilidad con los requisitos actuales de Google Play.
+
+Documento: [docs/INVESTIGACION_MOTOR_ANDROID.md](docs/INVESTIGACION_MOTOR_ANDROID.md).
+
+**[PROPUESTA]** Godot 4.8 estable es el candidato principal para validar, con Voxel Tools GDExtension como primera tecnología voxel a evaluar. El motor no está aprobado todavía. La extensión tiene menos pruebas que la edición módulo y debe verificarse en Android ARM64 y con páginas de memoria de 16 KB antes de adoptar la tecnología.
+
+La investigación y la recomendación no autorizan implementar el juego. La aprobación del motor y del alcance del prototipo corresponde al director.
