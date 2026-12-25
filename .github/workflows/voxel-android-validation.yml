@@ -119,6 +119,13 @@ jobs:
             --export-debug "Android Debug" "$APK_PATH"
           test -s "$APK_PATH"
 
+      - name: Verificar todas las bibliotecas nativas del APK (ELF 16 KB)
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$PROJECT_PATH/build/voxel-android-debug.apk"
+          python3 "$PROJECT_PATH/scripts/verify_android_libraries.py" --project "$PROJECT_PATH" --apk "$APK"
+
       - name: Verificar alineación y metadatos del APK
         shell: bash
         run: |
