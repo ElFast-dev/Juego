@@ -125,10 +125,15 @@ jobs:
           set -euo pipefail
           APK="$PROJECT_PATH/build/voxel-android-debug.apk"
           "$ANDROID_HOME/build-tools/36.1.0/zipalign" -c -P 16 -v 4 "$APK"
-          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "targetSdkVersion:'36'" "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "arm64-v8a" "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "x86_64" "$RUNNER_TEMP/apk-badging.txt"
+          APKANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -path "*/bin/apkanalyzer" -print -quit)"
+          test -n "$APKANALYZER"
+          TARGET_SDK="$("$APKANALYZER" manifest target-sdk "$APK")"
+          test "$TARGET_SDK" = "36"
+          echo "APK target SDK: $TARGET_SDK"
+          APK_FILES="$("$APKANALYZER" files list "$APK")"
+          grep -F "/lib/arm64-v8a/" <<< "$APK_FILES"
+          grep -F "/lib/x86_64/" <<< "$APK_FILES"
+          "$APKANALYZER" manifest application-id "$APK"
 
       - name: Instalar y ejecutar en emulador Android de 16 KB
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
