@@ -1,8 +1,9 @@
-# Resultado parcial — prueba técnica Godot + Voxel Tools Android
+# Resultado de validación — prueba técnica Godot + Voxel Tools Android
 
 **Fecha:** 2026-12-25  
 **Estado:** [EN DESARROLLO]  
-**Workflow más reciente:** https://github.com/ElFast-dev/Juego/actions/runs/51865135725 (fallo de comprobación getconf, con el emulador ya arrancado).
+**Última ejecución con resultado Android:** https://github.com/ElFast-dev/Juego/actions/runs/51865829228  
+**Ejecución vigente con nueva inspección ELF:** https://github.com/ElFast-dev/Juego/actions/runs/51866467400
 
 ## Entorno fijado
 
@@ -13,43 +14,57 @@
 - APK de prueba con arquitecturas ARM64 y x86_64.
 - Emulador objetivo: Android API 36, imagen `google_apis_ps16k`, ABI x86_64.
 
-## Comprobaciones que han pasado
+## Comprobaciones superadas
 
 1. Godot 4.8 cargó la extensión Voxel Tools en ejecución headless en Linux x86_64.
-2. Se registraron las clases de Voxel Tools necesarias para la prueba.
+2. Se registraron las clases de Voxel Tools necesarias.
 3. Se creó una biblioteca de bloques y se configuraron `VoxelTerrain`, `VoxelGeneratorFlat`, `VoxelMesherBlocky` y `VoxelViewer`.
 4. El área de terreno de prueba se generó; se leyó un vóxel sólido, se modificó a aire y se verificó la modificación.
-5. Las cuatro bibliotecas Android debug/release para ARM64 y x86_64 pasaron la verificación ELF de segmentos PT_LOAD para páginas de memoria de 16 KB.
+5. Las cuatro bibliotecas Android debug/release de Voxel Tools para ARM64 y x86_64 pasaron la verificación ELF de segmentos PT_LOAD para páginas de memoria de 16 KB.
 6. El APK se exportó correctamente desde Godot 4.8.
-7. `zipalign -c -P 16 -v 4` verificó la alineación del APK.
+7. `zipalign -c -P 16 -v 4` verificó la alineación ZIP del APK.
 8. `apkanalyzer` confirmó el target SDK 36 y las entradas nativas ARM64 y x86_64.
+9. El emulador confirmó `getconf PAGE_SIZE = 16384`.
+10. `adb install` instaló el APK con resultado `Success`.
 
-## Ajuste necesario descubierto durante la prueba
+## Resultado del arranque Android
 
-Godot exige habilitar la importación ETC2/ASTC para exportar a Android. Se habilitó `rendering/textures/vram_compression/import_etc2_astc=true` en el proyecto de prueba.
+La aplicación se lanzó, pero no llegó a inicializar Godot.
 
-También fue necesario pasar a Godot una ruta absoluta para la salida del APK y usar `apkanalyzer` en vez de `aapt dump badging` para evitar el error del parser de manifiesto.
+Logcat del workflow 51865829228:
+- Android intentó iniciar `org.elfast.voxel.androidsmoke`.
+- El proceso falló con `Fatal signal 7 (SIGBUS), code 2 (BUS_ADRERR)`.
+- La traza nativa sitúa el fallo en `linker64`, en `__dl_memset_generic` / `ElfReader::Load` / `do_dlopen`, durante la inicialización `GodotLib.<clinit>`.
+- El motor no llegó a inicializarse; no hay evidencia de que Voxel Tools se haya cargado dentro de Android.
 
-## Comprobaciones pendientes
+Esto confirma que el problema ocurre al cargar una biblioteca nativa de Godot/runtime o una biblioteca requerida en ese punto. El log por sí solo no identifica qué archivo ELF concreto está causando el fallo.
 
-El workflow `51865135725` finalizó con fallo en la lectura de `getconf PAGE_SIZE`: el comando devolvió una cadena vacía. El emulador sí arrancó y ADB lo reconoció. La nueva versión del workflow conserva `getconf` y añade el respaldo `KernelPageSize` de `/proc/self/smaps`. Todavía no se ha confirmado:
+## Verificación adicional incorporada
 
-- que uno de los métodos documentados (`getconf PAGE_SIZE` o `KernelPageSize` en `/proc/self/smaps`) confirme `16384` bytes;
-- que el APK se instale y arranque en el emulador;
-- que Logcat registre `VOXEL_ANDROID_SMOKE_TEST: PASS`.
+El verificador `prototypes/voxel_android/scripts/verify_android_libraries.py` ahora acepta un parámetro `--apk`. Con él:
+- Lee todas las bibliotecas `.so` empaquetadas en `lib/arm64-v8a/` y `lib/x86_64/`.
+- Verifica que sean ELF64 de la arquitectura esperada.
+- Comprueba que los segmentos PT_LOAD estén alineados para páginas de 16 KB.
+- Conserva la verificación anterior de las cuatro bibliotecas nativas de Voxel Tools.
 
-Por tanto, el resultado global sigue siendo **[EN DESARROLLO]**, no [TERMINADO]. No se ha probado aún en un teléfono físico ARM64 ni se ha medido rendimiento móvil.
+El workflow 51866467400 incorpora esta comprobación después de exportar el APK y antes de la prueba en emulador. Si una biblioteca del motor —por ejemplo, `libgodot_android.so` o `libc++_shared.so`— no cumple el requisito, la CI lo identificará y se detendrá antes del arranque.
 
-## Próximo criterio de cierre
+## Hallazgos y fuentes técnicas
 
-Marcar la prueba técnica como [TERMINADO] solo si el workflow concluye con éxito y los tres puntos pendientes quedan confirmados. Si el runtime Android falla, registrar el error y no cambiar de motor o extensión sin autorización del director.
+La documentación de Godot indica que el soporte de 16 KB para sus bibliotecas Android se incorporó al actualizar a NDK r28b (28.1.13356709). La incidencia inicial de Godot describía precisamente los binarios `libgodot_android.so` y `libc++_shared.so` sin alineación de 16 KB; la PR #106358 incorporó el cambio.
 
+- PR Godot: https://github.com/godotengine/godot/pull/106358
+- Incidencia Godot: https://github.com/godotengine/godot/issues/106313
+- Android: https://developer.android.com/guide/practices/page-sizes
+- AOSP: https://source.android.com/docs/core/architecture/16kb-page-size/16kb
 
-## Incidencia y corrección en curso
+La prueba actual no debe asumir que las plantillas oficiales 4.8 contienen una biblioteca incorrecta; la inspección ELF añadida debe determinarlo.
 
-El log del workflow 51865135725 muestra que el emulador terminó el arranque (ADB: `emulator-5554 device`) pero la salida de `adb shell getconf PAGE_SIZE` fue vacía. La comprobación detuvo el script antes de instalar el APK. No se ha observado un error de carga de Voxel Tools en Android, porque la aplicación todavía no se llegó a iniciar.
+## Siguiente paso
 
-AOSP documenta `KernelPageSize` en `/proc/<pid>/smaps` como otra forma de obtener el tamaño de página. Se añadió ese respaldo al workflow; la prueba solo continúa si muestra `16 kB`.
+1. Obtener el resultado de la inspección de todas las bibliotecas nativas del APK.
+2. Si se identifica una biblioteca del motor incompatible, investigar la versión NDK/plantillas exactas y la vía gratuita de recompilación soportada por Godot.
+3. Repetir el APK en el emulador de 16 KB hasta que Godot inicie y el test voxel emita `VOXEL_ANDROID_SMOKE_TEST: PASS`.
+4. No sustituir Godot ni Voxel Tools sin presentar primero una propuesta al director.
 
-Fuente: https://source.android.com/docs/core/architecture/16kb-page-size/getting-page-size
-
+**Estado global:** [EN DESARROLLO]. El candidato todavía no está validado para Android.
