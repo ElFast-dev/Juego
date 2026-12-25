@@ -85,7 +85,8 @@ El workflow `.github/workflows/voxel-android-validation.yml` realiza las comprob
 5. Configurar JDK 17 y Android SDK Platform 36 / Build Tools 36.1.0.
 6. Exportar el APK de depuración.
 7. Verificar alineación APK de 16 KB y metadatos de API 36/arquitecturas.
-8. Instalar y ejecutar el APK en un emulador Android API 36 con imagen `google_apis_ps16k`, y comprobar que el tamaño de página reportado es 16384 bytes.
+8. En el runner Linux, preparar los permisos de KVM si `/dev/kvm` está disponible, para permitir la aceleración de hardware del emulador.
+9. Instalar y ejecutar el APK en un emulador Android API 36 con imagen `google_apis_ps16k`, y comprobar que el tamaño de página reportado es 16384 bytes.
 
 El workflow usa acciones de código abierto fijadas a commits concretos. Los SDK y emuladores Android tienen sus propias condiciones de licencia; no se introducen servicios de pago ni claves persistentes.
 
