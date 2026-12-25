@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 0.3  
+> **Versión del documento:** 0.4  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -277,7 +277,9 @@ La documentación de Voxel Tools advierte que GDExtension es una incorporación 
 - Comprobación automatizada de carga de extensión y registro de clases.
 - Comprobación de configuración de `VoxelTerrain`, `VoxelGeneratorFlat`, `VoxelMesherBlocky`, biblioteca de modelos y `VoxelViewer`.
 - Generación del terreno de prueba y lectura/modificación de un vóxel.
-- Inspección de bibliotecas Android ARM64 y de sus segmentos ELF para compatibilidad con páginas de 16 KB.
+- Inspección de bibliotecas Android ARM64 y x86_64 y de sus segmentos ELF para compatibilidad con páginas de 16 KB.
+- Exportación del APK de prueba con SDK objetivo 36.
+- Verificación de alineación del APK y presencia de bibliotecas para ARM64 y x86_64.
 - Automatización en GitHub Actions.
 
 **Límites**
@@ -289,4 +291,28 @@ La documentación de Voxel Tools advierte que GDExtension es una incorporación 
 **[PROPUESTA]** Después de superar la validación automatizada, realizar una prueba de instalación y ejecución en Android antes de decidir si Godot 4.8 y Voxel Tools son adecuados para producción.
 
 Documentación: [prototypes/voxel_android/README.md](prototypes/voxel_android/README.md).
+
+
+
+## 18. Resultados parciales de la prueba Android
+
+**Estado global:** [EN DESARROLLO]. El workflow de GitHub Actions `51863154344` está en ejecución en el paso de instalación y ejecución del APK en el emulador Android de 16 KB.
+
+**[TERMINADO] Comprobaciones superadas**
+- Godot 4.8 estable cargó Voxel Tools GDExtension v1.7x en Linux x86_64.
+- Las clases requeridas se registraron y pudieron instanciarse.
+- El terreno voxel de prueba se generó y se pudo leer/modificar un vóxel.
+- Las bibliotecas nativas Android debug/release ARM64 y x86_64 existen y sus segmentos ELF PT_LOAD pasaron la verificación de alineación de 16 KB.
+- Godot exportó el APK de depuración con objetivo Android API 36.
+- `zipalign -c -P 16 -v 4` pasó para el APK.
+- `apkanalyzer` confirmó el target SDK 36 y la presencia de bibliotecas para ARM64 y x86_64.
+
+**[EN DESARROLLO] Comprobación pendiente**
+- Confirmar que el emulador reporta un tamaño de página de 16384 bytes.
+- Instalar y arrancar el APK en ese emulador.
+- Confirmar en Logcat que la prueba de generación/edición voxel finaliza correctamente dentro de Android.
+
+La prueba no se marcará como terminada hasta que el workflow concluya y se registren sus resultados. El éxito del test Linux, la inspección ELF y la exportación del APK no demuestran por sí mismos que el runtime Android funcione.
+
+Ejecución: [GitHub Actions — Validación técnica voxel Android](https://github.com/ElFast-dev/Juego/actions/runs/51863154344).
 
