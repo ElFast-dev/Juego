@@ -40,7 +40,7 @@ Pasos:
 
 ```sh
 godot --headless --editor --path prototypes/voxel_android --import --quit
-godot --headless --path prototypes/voxel_android --script res://tests/voxel_smoke.gd
+godot --headless --path prototypes/voxel_android --quit-after 60
 ```
 
 5. Comprobar los binarios Android:
