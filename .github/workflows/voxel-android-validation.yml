@@ -167,9 +167,25 @@ jobs:
             APK="$GITHUB_WORKSPACE/$PROJECT_PATH/build/voxel-android-debug.apk"
             echo "Esperando conexión ADB y comprobando el tamaño de página..."
             adb devices
-            PAGE_SIZE="$(adb shell getconf PAGE_SIZE | tr -d '\r')"
-            echo "Android emulator page size: $PAGE_SIZE"
-            test "$PAGE_SIZE" = "16384"
+            PAGE_SIZE="$(adb shell getconf PAGE_SIZE 2>/dev/null | tr -d '\r' | tr -d '[:space:]' || true)"
+            echo "Android emulator getconf PAGE_SIZE: ${PAGE_SIZE:-no disponible}"
+
+            if [ "$PAGE_SIZE" != "16384" ]; then
+              echo "Consultando KernelPageSize en /proc/self/smaps como alternativa..."
+              PAGE_INFO="$(adb shell "grep -m 1 '^KernelPageSize:' /proc/self/smaps" 2>/dev/null | tr -d '\r' || true)"
+              echo "Android emulator KernelPageSize: ${PAGE_INFO:-no disponible}"
+              case "$PAGE_INFO" in
+                *"16 kB"*) PAGE_SIZE="16384" ;;
+                *"4 kB"*) PAGE_SIZE="4096" ;;
+                *) PAGE_SIZE="" ;;
+              esac
+            fi
+
+            if [ "$PAGE_SIZE" != "16384" ]; then
+              echo "No se pudo confirmar un tamaño de página de 16 KB. Valor detectado: ${PAGE_SIZE:-desconocido}"
+              exit 1
+            fi
+            echo "Android emulator page size confirmed: $PAGE_SIZE"
             echo "Instalando el APK: $APK"
             adb install "$APK"
             adb logcat -c
