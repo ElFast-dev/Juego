@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 0.7  
+> **Versión del documento:** 0.8  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -353,3 +353,38 @@ Referencias técnicas:
 Ejecución que registró el cierre: [GitHub Actions 51865829228](https://github.com/ElFast-dev/Juego/actions/runs/51865829228).
 
 **[EN DESARROLLO] Ejecución vigente con inspección de todas las bibliotecas del APK:** [GitHub Actions 51866467400](https://github.com/ElFast-dev/Juego/actions/runs/51866467400).
+
+
+## 21. Variante de empaquetado Android mediante Gradle
+
+**[TERMINADO] Diagnóstico del APK precompilado (workflow 51866702076)**
+- El manifiesto del APK declara android:extractNativeLibs="true".
+- Las bibliotecas de Godot libgodot_android.so y libc++_shared.so, tanto ARM64 como x86_64, se empaquetan comprimidas (ZIP_DEFLATED, valor 8).
+- Las bibliotecas de Voxel Tools se empaquetan sin compresión (ZIP_STORED, valor 0).
+- Todas las bibliotecas nativas de 64 bits pasaron la comprobación ELF estática de 16 KB, incluida la congruencia de segmentos según p_align.
+- A pesar de ello, el APK precompilado llegó a instalarse en el emulador de 16 KB y Godot terminó con SIGBUS durante la carga de GodotLib.
+
+Este dato no demuestra por sí mismo que la compresión sea la causa, pero justifica una comparación controlada de empaquetado.
+
+**[APROBADO]** Dentro de la prueba técnica autorizada se añade una segunda variante de exportación, sin cambiar el motor ni la extensión:
+- Preset: Android Gradle Debug.
+- Godot 4.8 Gradle Build habilitado.
+- gradle_build/compress_native_libraries=false.
+- SDK objetivo 36.
+- Se utiliza android_source.zip oficial correspondiente a Godot 4.8.
+- Se exige que todas las bibliotecas nativas del APK sean ZIP_STORED, pasen la verificación ELF de 16 KB y la alineación ZIP antes de instalarse.
+- El emulador ejecutará esta variante Gradle. El preset precompilado se mantiene como referencia de comparación.
+
+La compilación Gradle conserva las bibliotecas nativas precompiladas; este cambio prueba la forma de empaquetarlas, no recompila el motor ni cambia Voxel Tools.
+
+**[EN DESARROLLO]** Ejecutar y comparar el APK Gradle en el emulador Android de páginas de 16 KB. El resultado determinará si el problema está relacionado con el empaquetado o si se necesita investigar el binario nativo del motor.
+
+Fuentes:
+- Godot 4.8 — Gradle builds: https://docs.godotengine.org/en/4.8/tutorials/export/android_gradle_build.html
+- Opciones del exportador Android: https://docs.godotengine.org/en/4.8/classes/class_editorexportplatformandroid.html
+- Android — empaquetado de bibliotecas nativas: https://developer.android.com/build/releases/past-releases/agp-3-6-0-release-notes
+
+Ejecuciones:
+- Diagnóstico del APK precompilado: [GitHub Actions 51866702076](https://github.com/ElFast-dev/Juego/actions/runs/51866702076).
+- Nueva prueba con variante Gradle: [GitHub Actions 51867158308](https://github.com/ElFast-dev/Juego/actions/runs/51867158308).
+
