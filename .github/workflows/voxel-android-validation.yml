@@ -114,9 +114,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$PROJECT_PATH/build"
+          APK_PATH="$GITHUB_WORKSPACE/$PROJECT_PATH/build/voxel-android-debug.apk"
           timeout 10m "$GODOT_BIN" --headless --path "$PROJECT_PATH" \
-            --export-debug "Android Debug" "$PROJECT_PATH/build/voxel-android-debug.apk"
-          test -s "$PROJECT_PATH/build/voxel-android-debug.apk"
+            --export-debug "Android Debug" "$APK_PATH"
+          test -s "$APK_PATH"
 
       - name: Verificar alineación y metadatos del APK
         shell: bash
