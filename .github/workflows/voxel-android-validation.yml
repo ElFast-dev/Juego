@@ -85,8 +85,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/godot-template-extract" "$PROJECT_PATH/build"
           unzip -p "$RUNNER_TEMP/godot-android-templates.tpz" templates/android_debug.apk > "$PROJECT_PATH/build/android_debug.apk"
           unzip -p "$RUNNER_TEMP/godot-android-templates.tpz" templates/android_release.apk > "$PROJECT_PATH/build/android_release.apk"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$TEMPLATE_DIR"
+          unzip -p "$RUNNER_TEMP/godot-android-templates.tpz" templates/android_source.zip > "$TEMPLATE_DIR/android_source.zip"
+          printf '4.8.stable\n' > "$TEMPLATE_DIR/version.txt"
           test -s "$PROJECT_PATH/build/android_debug.apk"
           test -s "$PROJECT_PATH/build/android_release.apk"
+          test -s "$TEMPLATE_DIR/android_source.zip"
 
       - name: Configurar Godot para Android y crear clave de depuración temporal
         shell: bash
@@ -154,6 +159,50 @@ jobs:
           grep -F "/lib/x86_64/" <<< "$APK_FILES"
           "$APKANALYZER" manifest application-id "$APK"
 
+      - name: Exportar APK Gradle con bibliotecas nativas sin comprimir
+        shell: bash
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/voxel-android-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: godot
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          set -euo pipefail
+          APK_PATH="$GITHUB_WORKSPACE/$PROJECT_PATH/build/voxel-android-gradle-debug.apk"
+          timeout 15m "$GODOT_BIN" --headless --path "$PROJECT_PATH" \
+            --export-debug "Android Gradle Debug" "$APK_PATH"
+          test -s "$APK_PATH"
+
+      - name: Verificar bibliotecas ELF y empaquetado sin compresión del APK Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$PROJECT_PATH/build/voxel-android-gradle-debug.apk"
+          python3 "$PROJECT_PATH/scripts/verify_android_libraries.py" --project "$PROJECT_PATH" --apk "$APK"
+          "$ANDROID_HOME/build-tools/36.1.0/zipalign" -c -P 16 -v 4 "$APK"
+          APKANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -path "*/bin/apkanalyzer" -print -quit)"
+          test -n "$APKANALYZER"
+          TARGET_SDK="$("$APKANALYZER" manifest target-sdk "$APK")"
+          test "$TARGET_SDK" = "36"
+          echo "APK Gradle target SDK: $TARGET_SDK"
+          "$APKANALYZER" manifest print "$APK" | tee "$RUNNER_TEMP/voxel-gradle-manifest.xml"
+          python3 - "$APK" <<'PY'
+          import sys
+          import zipfile
+
+          native_libraries = []
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              for info in apk.infolist():
+                  if info.filename.endswith(".so") and info.filename.startswith(("lib/arm64-v8a/", "lib/x86_64/")):
+                      native_libraries.append(info)
+                      print(f"{info.filename}: compression={info.compress_type} (0=stored, 8=deflated), size={info.file_size}")
+          if not native_libraries:
+              raise SystemExit("No se encontraron bibliotecas nativas en el APK Gradle.")
+          compressed = [info.filename for info in native_libraries if info.compress_type != zipfile.ZIP_STORED]
+          if compressed:
+              raise SystemExit("Se encontraron bibliotecas nativas comprimidas: " + ", ".join(compressed))
+          print(f"GRADLE_NATIVE_LIBRARIES_UNCOMPRESSED: PASS ({len(native_libraries)} bibliotecas).")
+          PY
+
       - name: Habilitar permisos KVM para el emulador Linux
         shell: bash
         run: |
@@ -181,4 +230,4 @@ jobs:
           emulator-boot-timeout: 600
           disable-animations: true
           script: >-
-            set -eu; APK="$GITHUB_WORKSPACE/$PROJECT_PATH/build/voxel-android-debug.apk"; echo "Esperando conexión ADB y comprobando el tamaño de página..."; adb devices; PAGE_SIZE="$(adb shell getconf PAGE_SIZE 2>/dev/null | tr -d '\r' | tr -d '[:space:]' || true)"; echo "Android emulator getconf PAGE_SIZE: ${PAGE_SIZE:-no disponible}"; if [ "$PAGE_SIZE" != "16384" ]; then PAGE_INFO="$(adb shell "grep -m 1 '^KernelPageSize:' /proc/self/smaps" 2>/dev/null | tr -d '\r' || true)"; echo "Android emulator KernelPageSize: ${PAGE_INFO:-no disponible}"; case "$PAGE_INFO" in *"16 kB"*) PAGE_SIZE="16384" ;; *"4 kB"*) PAGE_SIZE="4096" ;; *) PAGE_SIZE="" ;; esac; fi; if [ "$PAGE_SIZE" != "16384" ]; then echo "No se pudo confirmar un tamaño de página de 16 KB. Valor detectado: ${PAGE_SIZE:-desconocido}"; exit 1; fi; echo "Android emulator page size confirmed: $PAGE_SIZE"; echo "Instalando el APK: $APK"; adb install "$APK"; adb logcat -c; echo "Lanzando la aplicación de prueba..."; adb shell monkey -p "$ANDROID_PACKAGE" 1; for attempt in $(seq 1 30); do if adb logcat -d | grep -Fq "VOXEL_ANDROID_SMOKE_TEST: PASS"; then echo "VOXEL_ANDROID_EMULATOR_TEST: PASS"; exit 0; fi; if adb logcat -d | grep -Fq "VOXEL_ANDROID_SMOKE_TEST: FAIL"; then break; fi; sleep 2; done; adb logcat -d; echo "No se encontró el resultado correcto de la prueba voxel en el emulador."; exit 1
+            set -eu; APK="$GITHUB_WORKSPACE/$PROJECT_PATH/build/voxel-android-gradle-debug.apk"; echo "Esperando conexión ADB y comprobando el tamaño de página..."; adb devices; PAGE_SIZE="$(adb shell getconf PAGE_SIZE 2>/dev/null | tr -d '\r' | tr -d '[:space:]' || true)"; echo "Android emulator getconf PAGE_SIZE: ${PAGE_SIZE:-no disponible}"; if [ "$PAGE_SIZE" != "16384" ]; then PAGE_INFO="$(adb shell "grep -m 1 '^KernelPageSize:' /proc/self/smaps" 2>/dev/null | tr -d '\r' || true)"; echo "Android emulator KernelPageSize: ${PAGE_INFO:-no disponible}"; case "$PAGE_INFO" in *"16 kB"*) PAGE_SIZE="16384" ;; *"4 kB"*) PAGE_SIZE="4096" ;; *) PAGE_SIZE="" ;; esac; fi; if [ "$PAGE_SIZE" != "16384" ]; then echo "No se pudo confirmar un tamaño de página de 16 KB. Valor detectado: ${PAGE_SIZE:-desconocido}"; exit 1; fi; echo "Android emulator page size confirmed: $PAGE_SIZE"; echo "Instalando el APK: $APK"; adb install "$APK"; adb logcat -c; echo "Lanzando la aplicación de prueba..."; adb shell monkey -p "$ANDROID_PACKAGE" 1; for attempt in $(seq 1 30); do if adb logcat -d | grep -Fq "VOXEL_ANDROID_SMOKE_TEST: PASS"; then echo "VOXEL_ANDROID_EMULATOR_TEST: PASS"; exit 0; fi; if adb logcat -d | grep -Fq "VOXEL_ANDROID_SMOKE_TEST: FAIL"; then break; fi; sleep 2; done; adb logcat -d; echo "No se encontró el resultado correcto de la prueba voxel en el emulador."; exit 1
