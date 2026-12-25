@@ -68,3 +68,27 @@ La prueba actual no debe asumir que las plantillas oficiales 4.8 contienen una b
 4. No sustituir Godot ni Voxel Tools sin presentar primero una propuesta al director.
 
 **Estado global:** [EN DESARROLLO]. El candidato todavía no está validado para Android.
+
+
+## Diagnóstico adicional del APK precompilado (workflow 51866702076)
+
+El workflow imprimió el manifiesto Android y los métodos de compresión de las bibliotecas nativas. El manifiesto declaró android:extractNativeLibs="true". Las bibliotecas del motor libgodot_android.so y libc++_shared.so se empaquetaron comprimidas (ZIP_DEFLATED, código 8) en ARM64 y x86_64. Las bibliotecas nativas de Voxel Tools se empaquetaron sin compresión (ZIP_STORED, código 0).
+
+Todas las bibliotecas nativas de 64 bits pasaron la comprobación ELF estática de 16 KB. La compresión, por sí sola, no demuestra la causa del SIGBUS, pero permite definir una comparación controlada.
+
+## Variante Gradle en curso
+
+Se añadió un segundo preset, Android Gradle Debug, que activa Godot Gradle Build y establece compress_native_libraries=false. El workflow instala el android_source.zip oficial de Godot 4.8, exporta una segunda APK y exige:
+- Todas las bibliotecas .so están en ZIP_STORED, sin compresión.
+- Todas las bibliotecas superan la comprobación ELF de 16 KB.
+- El APK pasa zipalign y tiene target SDK 36.
+- La variante Gradle es la que se instala y ejecuta en el emulador de 16 KB.
+
+La exportación Gradle mantiene las bibliotecas nativas precompiladas del motor; solo cambia su empaquetado. Por tanto, esta prueba permitirá comprobar si el cierre está relacionado con la forma de empaquetar las bibliotecas antes de plantear una recompilación del motor.
+
+Documentación oficial:
+- https://docs.godotengine.org/en/4.8/tutorials/export/android_gradle_build.html
+- https://docs.godotengine.org/en/4.8/classes/class_editorexportplatformandroid.html
+- https://developer.android.com/build/releases/past-releases/agp-3-6-0-release-notes
+
+Ejecución vigente: https://github.com/ElFast-dev/Juego/actions/runs/51867158308.
