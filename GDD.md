@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 0.5  
+> **Versión del documento:** 0.6  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -296,7 +296,7 @@ Documentación: [prototypes/voxel_android/README.md](prototypes/voxel_android/RE
 
 ## 18. Resultados parciales de la prueba Android
 
-**Estado global:** [EN DESARROLLO]. El workflow más reciente de GitHub Actions `51863831844` está en ejecución en el paso de instalación y ejecución del APK en el emulador Android de 16 KB. Se añadió una preparación previa de KVM para el runner Linux siguiendo las recomendaciones de la acción Android Emulator Runner.
+**Estado global:** [EN DESARROLLO]. El último workflow `51865135725` completó todas las fases salvo la verificación del tamaño de página dentro del emulador. El emulador arrancó y ADB lo detectó, pero `getconf PAGE_SIZE` no produjo salida en esa imagen. Se está probando el método alternativo documentado por AOSP: consultar `KernelPageSize` en `/proc/self/smaps`. La preparación KVM del runner ya funciona.
 
 **[TERMINADO] Comprobaciones superadas**
 - Godot 4.8 estable cargó Voxel Tools GDExtension v1.7x en Linux x86_64.
@@ -308,11 +308,25 @@ Documentación: [prototypes/voxel_android/README.md](prototypes/voxel_android/RE
 - `apkanalyzer` confirmó el target SDK 36 y la presencia de bibliotecas para ARM64 y x86_64.
 
 **[EN DESARROLLO] Comprobación pendiente**
-- Confirmar que el emulador reporta un tamaño de página de 16384 bytes.
+- Confirmar que el emulador reporta un tamaño de página de 16384 bytes, primero con `getconf PAGE_SIZE` y, si no está disponible, mediante `KernelPageSize` en `/proc/self/smaps`.
 - Instalar y arrancar el APK en ese emulador.
 - Confirmar en Logcat que la prueba de generación/edición voxel finaliza correctamente dentro de Android.
 
 La prueba no se marcará como terminada hasta que el workflow concluya y se registren sus resultados. El éxito del test Linux, la inspección ELF y la exportación del APK no demuestran por sí mismos que el runtime Android funcione.
 
 Ejecución anterior (sin preparación explícita de KVM): [GitHub Actions 51863154344](https://github.com/ElFast-dev/Juego/actions/runs/51863154344).\n\nEjecución vigente (preparación KVM añadida): [GitHub Actions 51863831844](https://github.com/ElFast-dev/Juego/actions/runs/51863831844).
+
+
+
+## 19. Incidencia en la comprobación de página de memoria del emulador
+
+**[TERMINADO]** Se comprobó mediante registros de GitHub Actions que la imagen `google_apis_ps16k` arranca y ADB reconoce el emulador. La preparación KVM y las fases anteriores del workflow pasan.
+
+**[TERMINADO]** El último fallo se aisló en la lectura del tamaño de página: `adb shell getconf PAGE_SIZE` devolvió una cadena vacía en ese entorno, por lo que el script detuvo correctamente la prueba antes de instalar el APK. Esto no demuestra que el emulador use 4 KB ni que los binarios sean incompatibles; significa que ese comando no proporcionó una medición.
+
+**[APROBADO]** Como alternativa de verificación se usará el campo `KernelPageSize` del pseudoarchivo `/proc/self/smaps`, documentado por Android Open Source Project. El workflow mantiene `getconf PAGE_SIZE` como primera opción y utiliza `smaps` como respaldo. Si ambos métodos fallan o no confirman 16 KB, la prueba se detiene.
+
+Fuente: https://source.android.com/docs/core/architecture/16kb-page-size/getting-page-size
+
+Ejecución que aisló la incidencia: [GitHub Actions 51865135725](https://github.com/ElFast-dev/Juego/actions/runs/51865135725).
 
