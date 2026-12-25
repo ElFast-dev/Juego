@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 0.2  
+> **Versión del documento:** 0.3  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -196,7 +196,9 @@ No se ha aprobado una dirección artística o sonora detallada. No se generarán
 
 ### 12.2. Decisiones técnicas pendientes
 
-- **[IDEA]** Seleccionar motor de juego y versión.
+- **[APROBADO]** Godot 4.8 estable como candidato de motor para la prueba técnica; no constituye todavía la elección definitiva del motor de producción.
+- **[APROBADO]** Voxel Tools GDExtension v1.7x como primera tecnología voxel que se validará.
+- **[IDEA]** Confirmar el motor definitivo después de completar las pruebas técnicas.
 - **[IDEA]** Seleccionar lenguaje y herramientas de desarrollo.
 - **[IDEA]** Definir versión mínima de Android, gama de dispositivos y objetivos de rendimiento.
 - **[IDEA]** Definir renderizador móvil, compatibilidad de GPU y requisitos de memoria de 16 KB.
@@ -219,7 +221,7 @@ No se debe iniciar una implementación de juego basándose únicamente en esta p
 
 Estas cuestiones no deben resolverse por suposición:
 
-1. ¿Se aprueba Godot 4.8 como motor candidato y Voxel Tools GDExtension como primera tecnología a validar? La recomendación y sus riesgos están en la investigación técnica Android.
+1. ¿Se mantiene Godot 4.8 como motor definitivo tras superar la prueba técnica de Voxel Tools GDExtension? La elección de producción queda pendiente del resultado de validación.
 2. ¿Qué acciones directas puede realizar el jugador además de dirigir la colonia?
 3. ¿Qué grado de autonomía deben tener los habitantes?
 4. ¿Qué reglas concretas debe tener el agua y qué fenómenos se simularán?
@@ -256,6 +258,35 @@ Toda nueva decisión aprobada debe reflejarse aquí con su fecha y origen. Toda 
 
 Documento: [docs/INVESTIGACION_MOTOR_ANDROID.md](docs/INVESTIGACION_MOTOR_ANDROID.md).
 
-**[PROPUESTA]** Godot 4.8 estable es el candidato principal para validar, con Voxel Tools GDExtension como primera tecnología voxel a evaluar. El motor no está aprobado todavía. La extensión tiene menos pruebas que la edición módulo y debe verificarse en Android ARM64 y con páginas de memoria de 16 KB antes de adoptar la tecnología.
+**[APROBADO]** Godot 4.8 estable queda aprobado como candidato para la prueba técnica, no como motor definitivo de producción.
 
-La investigación y la recomendación no autorizan implementar el juego. La aprobación del motor y del alcance del prototipo corresponde al director.
+**[APROBADO]** Voxel Tools GDExtension v1.7x queda aprobada como primera tecnología voxel que se probará con ese candidato.
+
+**[APROBADO]** Se autorizó únicamente una prueba técnica aislada para comprobar la carga de la extensión, las clases de terreno voxel, la generación y edición de un vóxel y la presencia/compatibilidad de los binarios Android ARM64 con páginas de memoria de 16 KB. Esta autorización no aprueba el inicio del juego ni nuevas mecánicas.
+
+La documentación de Voxel Tools advierte que GDExtension es una incorporación reciente y menos probada que la edición módulo. La prueba debe registrar cualquier fallo y no ocultarlo ni cambiar silenciosamente de tecnología.
+
+
+## 17. Prueba técnica Godot + Voxel Tools para Android
+
+**Estado del trabajo:** [EN DESARROLLO].
+
+**[APROBADO] Alcance autorizado**
+- Proyecto aislado en `prototypes/voxel_android/`.
+- Godot 4.8 estable y Voxel Tools GDExtension v1.7x, fijados por versión y SHA-256.
+- Comprobación automatizada de carga de extensión y registro de clases.
+- Comprobación de configuración de `VoxelTerrain`, `VoxelGeneratorFlat`, `VoxelMesherBlocky`, biblioteca de modelos y `VoxelViewer`.
+- Generación del terreno de prueba y lectura/modificación de un vóxel.
+- Inspección de bibliotecas Android ARM64 y de sus segmentos ELF para compatibilidad con páginas de 16 KB.
+- Automatización en GitHub Actions.
+
+**Límites**
+- No es el inicio de la implementación del juego.
+- No autoriza mecánicas ni sistemas de producción.
+- No aprueba definitivamente el motor.
+- Una prueba headless y una comprobación de ELF no sustituyen la ejecución final del APK en un dispositivo o emulador Android.
+
+**[PROPUESTA]** Después de superar la validación automatizada, realizar una prueba de instalación y ejecución en Android antes de decidir si Godot 4.8 y Voxel Tools son adecuados para producción.
+
+Documentación: [prototypes/voxel_android/README.md](prototypes/voxel_android/README.md).
+
