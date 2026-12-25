@@ -11,7 +11,10 @@ from pathlib import Path
 
 ANDROID_ABI = "android.release.arm64"
 ANDROID_DEBUG_ABI = "android.debug.arm64"
-ARM64_MACHINE = 183  # EM_AARCH64
+ELF_MACHINES = {
+    "arm64": 183,  # EM_AARCH64
+    "x86_64": 62,  # EM_X86_64
+}
 PT_LOAD = 1
 PAGE_SIZE = 16 * 1024
 
@@ -20,7 +23,7 @@ def fail(message: str) -> None:
     raise SystemExit(f"ERROR: {message}")
 
 
-def read_elf_load_segments(path: Path) -> list[tuple[int, int, int]]:
+def read_elf_load_segments(path: Path, expected_machine: int) -> list[tuple[int, int, int]]:
     data = path.read_bytes()
     if len(data) < 64 or data[:4] != b"\x7fELF":
         fail(f"{path.name} no es un archivo ELF válido.")
@@ -30,8 +33,11 @@ def read_elf_load_segments(path: Path) -> list[tuple[int, int, int]]:
         fail(f"{path.name} no usa little-endian.")
     header = struct.unpack_from("<16sHHIQQQIHHHHHH", data, 0)
     machine = header[2]
-    if machine != ARM64_MACHINE:
-        fail(f"{path.name} no es AArch64 (e_machine={machine}).")
+    if machine != expected_machine:
+        fail(
+            f"{path.name} tiene e_machine={machine}; "
+            f"se esperaba {expected_machine}."
+        )
     program_header_offset = header[5]
     program_header_size = header[9]
     program_header_count = header[10]
@@ -51,8 +57,8 @@ def read_elf_load_segments(path: Path) -> list[tuple[int, int, int]]:
     return segments
 
 
-def verify_library(path: Path, label: str) -> None:
-    segments = read_elf_load_segments(path)
+def verify_library(path: Path, label: str, expected_machine: int) -> None:
+    segments = read_elf_load_segments(path, expected_machine)
     errors: list[str] = []
     for index, (file_offset, virtual_address, alignment) in enumerate(segments):
         if alignment < PAGE_SIZE or alignment % PAGE_SIZE != 0:
@@ -90,14 +96,20 @@ def main() -> int:
     print(f"Versión mínima declarada por Voxel Tools: Godot {minimum}")
 
     libraries = config["libraries"]
-    for key in (ANDROID_ABI, ANDROID_DEBUG_ABI):
+    abi_entries = (
+        ("android.release.arm64", ELF_MACHINES["arm64"]),
+        ("android.debug.arm64", ELF_MACHINES["arm64"]),
+        ("android.release.x86_64", ELF_MACHINES["x86_64"]),
+        ("android.debug.x86_64", ELF_MACHINES["x86_64"]),
+    )
+    for key, expected_machine in abi_entries:
         if key not in libraries:
             fail(f"No existe la entrada {key} en voxel.gdextension.")
         relative_path = libraries[key].strip().strip('"')
         library_path = (plugin_root / relative_path).resolve()
         if not library_path.is_file():
             fail(f"No se encontró el binario indicado por {key}: {library_path}")
-        verify_library(library_path, key)
+        verify_library(library_path, key, expected_machine)
 
     print("VOXEL_ANDROID_LIBRARY_CHECK: PASS")
     return 0
