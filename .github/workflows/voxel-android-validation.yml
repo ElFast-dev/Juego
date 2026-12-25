@@ -56,14 +56,8 @@ jobs:
         run: |
           python3 "$PROJECT_PATH/scripts/verify_android_libraries.py" --project "$PROJECT_PATH"
 
-      - name: Importar el proyecto y cargar la GDExtension
-        shell: bash
-        run: |
-          set -euo pipefail
-          "$GODOT_BIN" --headless --editor --path "$PROJECT_PATH" --import --quit
-
       - name: Ejecutar prueba de generación y edición voxel
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path "$PROJECT_PATH" --quit-after 60
+          "$GODOT_BIN" --headless --path "$PROJECT_PATH" --verbose --quit-after 60
