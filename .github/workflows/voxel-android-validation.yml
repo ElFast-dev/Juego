@@ -137,6 +137,18 @@ jobs:
           TARGET_SDK="$("$APKANALYZER" manifest target-sdk "$APK")"
           test "$TARGET_SDK" = "36"
           echo "APK target SDK: $TARGET_SDK"
+          echo "Android application manifest:"
+          "$APKANALYZER" manifest print "$APK" | tee "$RUNNER_TEMP/voxel-apk-manifest.xml"
+          echo "Native library ZIP compression:"
+          python3 - "$APK" <<'PY'
+          import sys
+          import zipfile
+
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              for info in sorted(apk.infolist(), key=lambda item: item.filename):
+                  if info.filename.endswith(".so") and info.filename.startswith(("lib/arm64-v8a/", "lib/x86_64/")):
+                      print(f"{info.filename}: compression={info.compress_type} (0=stored, 8=deflated), size={info.file_size}")
+          PY
           APK_FILES="$("$APKANALYZER" files list "$APK")"
           grep -F "/lib/arm64-v8a/" <<< "$APK_FILES"
           grep -F "/lib/x86_64/" <<< "$APK_FILES"
