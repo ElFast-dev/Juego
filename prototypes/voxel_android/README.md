@@ -10,9 +10,9 @@ Esta prueba está aislada del futuro proyecto jugable. Su única finalidad es co
 2. Las clases esenciales de Voxel Tools se registran y pueden instanciarse.
 3. Puede configurarse un terreno voxel de bloques, generarse alrededor de un visor y editarse un vóxel.
 4. Las bibliotecas Android ARM64 y x86_64 incluidas en Voxel Tools cumplen la alineación ELF de 16 KB.
-5. Todas las bibliotecas nativas de 64 bits incluidas en el APK final —incluidas las bibliotecas del propio motor Godot— cumplen la alineación ELF de 16 KB.
-5. El proyecto puede exportarse como APK Android con las plantillas oficiales de Godot 4.8.
-6. El APK puede instalarse e inicializar Godot y Voxel Tools en un emulador Android con páginas de memoria de 16 KB.
+5. Todas las bibliotecas nativas de 64 bits incluidas en el APK final, incluidas las bibliotecas del propio motor Godot, cumplen la alineación ELF de 16 KB.
+6. Se comparan las plantillas APK precompiladas y la exportación Gradle con bibliotecas nativas sin comprimir.
+7. La variante de prueba puede instalarse e inicializar Godot y Voxel Tools en un emulador Android con páginas de memoria de 16 KB.
 
 ## Dependencias fijadas
 
@@ -75,7 +75,12 @@ La configuración del SDK en Godot se realiza en los ajustes del editor con las 
 1. Extraer `templates/android_debug.apk` y `templates/android_release.apk` del archivo de plantillas oficial.
 2. Colocarlos en `build/android_debug.apk` y `build/android_release.apk` respectivamente.
 3. Crear una clave de depuración temporal y configurar las variables de entorno de firma documentadas por Godot.
-4. Abrir/exportar el preset `Android Debug` definido en `export_presets.cfg`.
+4. Abrir/exportar el preset Android Debug definido en export_presets.cfg.
+
+Para probar la variante Gradle:
+1. Instalar android_source.zip en el directorio de plantillas de Godot 4.8 y crear version.txt con el valor 4.8.stable.
+2. Configurar las mismas rutas del Android SDK y JDK.
+3. Exportar el preset Android Gradle Debug con la clave de depuración. Este preset utiliza compress_native_libraries=false.
 
 El preset empaqueta ARM64 y x86_64 exclusivamente para permitir la prueba en el emulador x86_64. Esto no define todavía las arquitecturas del producto final.
 
@@ -88,13 +93,14 @@ El workflow `.github/workflows/voxel-android-validation.yml` realiza las comprob
 3. Ejecutar la prueba voxel Linux headless.
 4. Descargar y verificar las plantillas oficiales Godot 4.8.
 5. Configurar JDK 17 y Android SDK Platform 36 / Build Tools 36.1.0.
-6. Exportar el APK de depuración.
-7. Verificar la alineación ELF de todas las bibliotecas nativas de 64 bits del APK final.
-8. Verificar alineación ZIP del APK de 16 KB y metadatos de API 36/arquitecturas.
-9. En el runner Linux, preparar los permisos de KVM si `/dev/kvm` está disponible, para permitir la aceleración de hardware del emulador.
-10. Arrancar un emulador Android API 36 con imagen `google_apis_ps16k`.
-11. Comprobar el tamaño de página primero con `adb shell getconf PAGE_SIZE`; si no devuelve un valor, consultar `KernelPageSize` en `/proc/self/smaps`, siguiendo la documentación de AOSP. La prueba solo continúa si se confirma 16384 bytes.
-12. Instalar y ejecutar el APK y comprobar el resultado de la prueba voxel en Logcat.
+6. Exportar el APK precompilado de referencia.
+7. Verificar todas las bibliotecas nativas del APK, incluida la biblioteca de Godot.
+8. Comprobar el manifiesto y el método de compresión de cada biblioteca nativa de la variante precompilada.
+9. Exportar el preset Gradle con compress_native_libraries=false.
+10. Verificar que todas las bibliotecas nativas Gradle están sin comprimir, cumplen la alineación ELF de 16 KB y que el APK está alineado y orientado a API 36.
+11. En el runner Linux, preparar los permisos de KVM si /dev/kvm está disponible.
+12. Arrancar un emulador Android API 36 con imagen google_apis_ps16k.
+13. Confirmar el tamaño de página (16.384 bytes), instalar el APK Gradle y comprobar el resultado de la prueba voxel en Logcat.
 
 El workflow usa acciones de código abierto fijadas a commits concretos. Los SDK y emuladores Android tienen sus propias condiciones de licencia; no se introducen servicios de pago ni claves persistentes.
 
@@ -148,3 +154,14 @@ Fuente: https://source.android.com/docs/core/architecture/16kb-page-size/getting
 En el workflow 51865829228, el emulador confirmó un tamaño de página de 16384 bytes, el APK se instaló correctamente y Android intentó iniciar Godot. El proceso terminó con `SIGBUS` dentro de `linker64` durante la carga de `GodotLib`, antes de que el motor y Voxel Tools llegaran a inicializarse.
 
 Por ese motivo, el verificador se amplió para revisar también las bibliotecas nativas del motor incluidas en el APK final. No se debe asumir que el fallo corresponde a Voxel Tools hasta identificar la biblioteca ELF afectada.
+
+
+## Diagnóstico del APK precompilado
+
+En el workflow 51866702076, el manifiesto del APK precompilado declaró android:extractNativeLibs=true. Las bibliotecas del motor libgodot_android.so y libc++_shared.so se empaquetaron comprimidas (ZIP_DEFLATED); las bibliotecas de Voxel Tools se empaquetaron sin compresión (ZIP_STORED). Todas superaron la verificación ELF estática de 16 KB, pero el APK precompilado seguía terminando con SIGBUS durante la inicialización de Godot.
+
+## Comparación Gradle añadida
+
+El preset Android Gradle Debug exporta con gradle_build/use_gradle_build=true y gradle_build/compress_native_libraries=false. La CI comprueba explícitamente que todas las bibliotecas .so del APK Gradle tengan compresión ZIP_STORED antes de instalarlo en el emulador de 16 KB.
+
+La comparación está en curso: https://github.com/ElFast-dev/Juego/actions/runs/51867158308
