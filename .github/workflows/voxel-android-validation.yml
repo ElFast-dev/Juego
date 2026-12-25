@@ -162,7 +162,8 @@ jobs:
           emulator-boot-timeout: 600
           disable-animations: true
           script: |
-            set -euo pipefail
+            # android-emulator-runner ejecuta este bloque con /usr/bin/sh, no con Bash.
+            set -eu
             APK="$GITHUB_WORKSPACE/$PROJECT_PATH/build/voxel-android-debug.apk"
             echo "Esperando conexión ADB y comprobando el tamaño de página..."
             adb devices
