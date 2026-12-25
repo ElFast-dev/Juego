@@ -135,6 +135,19 @@ jobs:
           grep -F "/lib/x86_64/" <<< "$APK_FILES"
           "$APKANALYZER" manifest application-id "$APK"
 
+      - name: Habilitar permisos KVM para el emulador Linux
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+            ls -l /dev/kvm
+          else
+            echo "::warning::El runner no expone /dev/kvm; el emulador puede ser lento o no arrancar."
+          fi
+
       - name: Instalar y ejecutar en emulador Android de 16 KB
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -145,16 +158,21 @@ jobs:
           cores: 2
           ram-size: 4096M
           heap-size: 512M
-          emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none"
+          emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none"
+          emulator-boot-timeout: 600
           disable-animations: true
           script: |
             set -euo pipefail
             APK="$GITHUB_WORKSPACE/$PROJECT_PATH/build/voxel-android-debug.apk"
+            echo "Esperando conexión ADB y comprobando el tamaño de página..."
+            adb devices
             PAGE_SIZE="$(adb shell getconf PAGE_SIZE | tr -d '\r')"
             echo "Android emulator page size: $PAGE_SIZE"
             test "$PAGE_SIZE" = "16384"
+            echo "Instalando el APK: $APK"
             adb install "$APK"
             adb logcat -c
+            echo "Lanzando la aplicación de prueba..."
             adb shell monkey -p "$ANDROID_PACKAGE" 1
 
             for attempt in $(seq 1 30); do
