@@ -16,14 +16,26 @@ permissions:
 
 jobs:
   smoke-test:
-    name: Godot 4.8 + Voxel Tools
+    name: Godot 4.8 + Voxel Tools en Android
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 50
     env:
       PROJECT_PATH: prototypes/voxel_android
+      ANDROID_PACKAGE: org.elfast.voxel.androidsmoke
     steps:
       - name: Descargar el repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar herramientas Android
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.1.0"
 
       - name: Descargar Godot 4.8 estable
         shell: bash
@@ -52,12 +64,104 @@ jobs:
           unzip -q "$RUNNER_TEMP/GodotVoxelExtension.zip" -d "$PROJECT_PATH"
           test -f "$PROJECT_PATH/addons/zylann.voxel/voxel.gdextension"
 
-      - name: Verificar bibliotecas nativas Android ARM64 y páginas de 16 KB
+      - name: Verificar bibliotecas Android ARM64 y x86_64
         run: |
           python3 "$PROJECT_PATH/scripts/verify_android_libraries.py" --project "$PROJECT_PATH"
 
-      - name: Ejecutar prueba de generación y edición voxel
+      - name: Ejecutar prueba voxel en Linux headless
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path "$PROJECT_PATH" --verbose --quit-after 60
+          timeout 60s "$GODOT_BIN" --headless --path "$PROJECT_PATH" --verbose
+
+      - name: Descargar plantillas oficiales de Android Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" \
+            --output "$RUNNER_TEMP/godot-android-templates.tpz"
+          echo "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78  $RUNNER_TEMP/godot-android-templates.tpz" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/godot-template-extract" "$PROJECT_PATH/build"
+          unzip -p "$RUNNER_TEMP/godot-android-templates.tpz" templates/android_debug.apk > "$PROJECT_PATH/build/android_debug.apk"
+          unzip -p "$RUNNER_TEMP/godot-android-templates.tpz" templates/android_release.apk > "$PROJECT_PATH/build/android_release.apk"
+          test -s "$PROJECT_PATH/build/android_debug.apk"
+          test -s "$PROJECT_PATH/build/android_release.apk"
+
+      - name: Configurar Godot para Android y crear clave de depuración temporal
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          keytool -genkeypair -noprompt \
+            -keystore "$RUNNER_TEMP/voxel-android-debug.keystore" \
+            -storepass android -keypass android \
+            -alias godot -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Voxel Smoke Test,C=US"
+
+      - name: Exportar APK Android ARM64 y x86_64
+        shell: bash
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/voxel-android-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: godot
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          set -euo pipefail
+          mkdir -p "$PROJECT_PATH/build"
+          timeout 10m "$GODOT_BIN" --headless --path "$PROJECT_PATH" \
+            --export-debug "Android Debug" "$PROJECT_PATH/build/voxel-android-debug.apk"
+          test -s "$PROJECT_PATH/build/voxel-android-debug.apk"
+
+      - name: Verificar alineación y metadatos del APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$PROJECT_PATH/build/voxel-android-debug.apk"
+          "$ANDROID_HOME/build-tools/36.1.0/zipalign" -c -P 16 -v 4 "$APK"
+          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "targetSdkVersion:'36'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "arm64-v8a" "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "x86_64" "$RUNNER_TEMP/apk-badging.txt"
+
+      - name: Instalar y ejecutar en emulador Android de 16 KB
+        uses: a421e43855164a8197daf9d8d40fe71c6996bb0d # ReactiveCircus/android-emulator-runner v2.38.0
+        with:
+          api-level: 36
+          target: google_apis_ps16k
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none"
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="$GITHUB_WORKSPACE/$PROJECT_PATH/build/voxel-android-debug.apk"
+            PAGE_SIZE="$(adb shell getconf PAGE_SIZE | tr -d '\r')"
+            echo "Android emulator page size: $PAGE_SIZE"
+            test "$PAGE_SIZE" = "16384"
+            adb install "$APK"
+            adb logcat -c
+            adb shell monkey -p "$ANDROID_PACKAGE" 1
+
+            for attempt in $(seq 1 30); do
+              if adb logcat -d | grep -Fq "VOXEL_ANDROID_SMOKE_TEST: PASS"; then
+                echo "VOXEL_ANDROID_EMULATOR_TEST: PASS"
+                exit 0
+              fi
+              if adb logcat -d | grep -Fq "VOXEL_ANDROID_SMOKE_TEST: FAIL"; then
+                break
+              fi
+              sleep 2
+            done
+
+            adb logcat -d
+            echo "No se encontró el resultado correcto de la prueba voxel en el emulador."
+            exit 1
