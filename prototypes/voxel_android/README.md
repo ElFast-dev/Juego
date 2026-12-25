@@ -86,7 +86,9 @@ El workflow `.github/workflows/voxel-android-validation.yml` realiza las comprob
 6. Exportar el APK de depuración.
 7. Verificar alineación APK de 16 KB y metadatos de API 36/arquitecturas.
 8. En el runner Linux, preparar los permisos de KVM si `/dev/kvm` está disponible, para permitir la aceleración de hardware del emulador.
-9. Instalar y ejecutar el APK en un emulador Android API 36 con imagen `google_apis_ps16k`, y comprobar que el tamaño de página reportado es 16384 bytes.
+9. Arrancar un emulador Android API 36 con imagen `google_apis_ps16k`.
+10. Comprobar el tamaño de página primero con `adb shell getconf PAGE_SIZE`; si no devuelve un valor, consultar `KernelPageSize` en `/proc/self/smaps`, siguiendo la documentación de AOSP. La prueba solo continúa si se confirma 16384 bytes.
+11. Instalar y ejecutar el APK y comprobar el resultado de la prueba voxel en Logcat.
 
 El workflow usa acciones de código abierto fijadas a commits concretos. Los SDK y emuladores Android tienen sus propias condiciones de licencia; no se introducen servicios de pago ni claves persistentes.
 
@@ -119,3 +121,15 @@ La prueba técnica se podrá marcar como terminada cuando:
 - Se documenten las limitaciones de rendimiento y cualquier validación física que todavía falte.
 
 Un fallo no se debe ocultar ni resolver cambiando silenciosamente de tecnología. Cualquier sustitución de Voxel Tools o cambio de motor se presentará al director antes de implementarse.
+
+
+### Verificación del tamaño de página
+
+El workflow intenta el método recomendado por Android:
+`adb shell getconf PAGE_SIZE`.
+
+Si el comando no está disponible o no devuelve un valor, utiliza el método alternativo documentado por AOSP:
+`adb shell "grep -m 1 '^KernelPageSize:' /proc/self/smaps"`.
+
+La salida debe indicar `16 kB`. Cualquier otro valor o una salida no verificable detiene la prueba.
+Fuente: https://source.android.com/docs/core/architecture/16kb-page-size/getting-page-size
