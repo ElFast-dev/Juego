@@ -75,9 +75,10 @@ def verify_library_data(data: bytes, label: str, expected_machine: int) -> None:
                 f"PT_LOAD #{index}: p_align=0x{alignment:x}; se requiere al menos "
                 f"0x{PAGE_SIZE:x} y múltiplo de ese tamaño."
             )
-        if (virtual_address - file_offset) % PAGE_SIZE != 0:
+        if alignment > 1 and (virtual_address - file_offset) % alignment != 0:
             errors.append(
-                f"PT_LOAD #{index}: p_vaddr y p_offset no son congruentes a 16 KB."
+                f"PT_LOAD #{index}: p_vaddr y p_offset no son congruentes "
+                f"según p_align=0x{alignment:x}."
             )
 
     if errors:
@@ -85,7 +86,13 @@ def verify_library_data(data: bytes, label: str, expected_machine: int) -> None:
             f"{label} no cumple la alineación ELF de 16 KB:\n  "
             + "\n  ".join(errors)
         )
-    print(f"PASS: {label}: {len(segments)} segmentos PT_LOAD compatibles con 16 KB.")
+    alignments = ", ".join(
+        f"0x{value:x}" for value in sorted({segment[2] for segment in segments})
+    )
+    print(
+        f"PASS: {label}: {len(segments)} segmentos PT_LOAD compatibles con 16 KB "
+        f"(p_align: {alignments})."
+    )
 
 
 def verify_library(path: Path, label: str, expected_machine: int) -> None:
