@@ -23,9 +23,9 @@ func _run_smoke_test() -> void:
 		_fail("No se pudo cargar la GDExtension: " + EXTENSION_PATH)
 		return
 
-	for class_name in REQUIRED_CLASSES:
-		if not ClassDB.class_exists(class_name):
-			_fail("La clase requerida no está registrada: " + class_name)
+	for required_class in REQUIRED_CLASSES:
+		if not ClassDB.class_exists(required_class):
+			_fail("La clase requerida no está registrada: " + required_class)
 			return
 
 	var terrain := ClassDB.instantiate("VoxelTerrain")
