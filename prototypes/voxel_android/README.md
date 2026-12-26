@@ -120,7 +120,7 @@ El workflow usa acciones de código abierto fijadas a commits concretos. Los SDK
 **No incluido**
 - No implementa controles, personajes, colonia, economía, agua ni ninguna mecánica del juego.
 - No demuestra rendimiento sostenido en teléfonos físicos de distintas gamas.
-- La prueba en emulador x86_64 no sustituye una validación de rendimiento y estabilidad en un dispositivo ARM64 real.
+- La prueba básica de arranque ARM64 físico se completó según el reporte del director; todavía no se ha medido rendimiento ni estabilidad prolongada en un dispositivo real.
 - No determina la gama mínima de dispositivos Android objetivo.
 - No aprueba definitivamente Godot como motor de producción.
 
@@ -142,7 +142,7 @@ Un fallo no se debe ocultar ni resolver cambiando silenciosamente de tecnología
 
 **[TERMINADO]** La repetición [51867408578](https://github.com/ElFast-dev/Juego/actions/runs/51867408578) también pasó usando la configuración explícita de NDK 29.0.14206865 y CMake 3.22.1.
 
-La prueba ejecutó Android x86_64. Las bibliotecas ARM64 pasaron la inspección ELF de 16 KB, pero todavía falta ejecutar el APK en un teléfono ARM64 físico. Tampoco se han medido rendimiento sostenido, memoria o temperatura en hardware real. Godot 4.8 sigue siendo candidato para producción, no una elección definitiva.
+La prueba se ejecutó en Android x86_64 de 16 KB y también se abrió en un teléfono ARM64 físico según el reporte del director, sin fallos reportados. La pantalla mostró una superficie blanca abajo y un fondo gris arriba, coherentes con la escena plana sin texturas personalizadas ni `WorldEnvironment`. No se han medido rendimiento sostenido, memoria, temperatura o batería en hardware real. La adopción de Godot 4.8 + Voxel Tools como tecnología de producción queda propuesta, pendiente de aprobación expresa del director.
 
 La variante Gradle con `compress_native_libraries=false` es la que debe usarse para reproducir la prueba Android de 16 KB. La variante APK precompilada original se conserva como referencia histórica; terminó con SIGBUS en el emulador.
 
@@ -207,3 +207,23 @@ La APK que se entrega en el chat:
 - Nombre de aplicación en Android: Voxel Tools Android Smoke Test.
 
 La ejecución 51869131034 pasó el test del emulador de 16 KB y el job estático ARM64. La prueba en un teléfono físico ARM64 continúa pendiente.
+
+
+## Resultado en teléfono ARM64 físico
+
+**[TERMINADO]** Según el reporte del director, la APK se instaló y abrió correctamente en su teléfono Android ARM64, sin cierres ni fallos reportados.
+
+La pantalla mostró:
+- Superficie blanca en la parte inferior.
+- Fondo gris en la parte superior.
+
+La escena de smoke test está configurada deliberadamente como una comprobación técnica mínima:
+- `VoxelGeneratorFlat` crea una superficie horizontal con altura 0.
+- El script instancia un cubo voxel sin asignar textura, atlas ni material personalizado.
+- No hay un `WorldEnvironment`; Godot 4.8 utiliza por defecto `Color(0.3, 0.3, 0.3, 1)` como color de limpieza del viewport.
+
+Por tanto, el fondo gris y la superficie clara son compatibles con la escena actual. Esta prueba no busca presentar el aspecto artístico del videojuego.
+
+## Evaluación de tecnología
+
+**[PROPUESTA]** Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base de producción. La integración y el arranque Android ARM64 básico están comprobados. Falta perfilar mundos y cargas de trabajo representativos en los dispositivos objetivo antes de fijar objetivos de rendimiento.
