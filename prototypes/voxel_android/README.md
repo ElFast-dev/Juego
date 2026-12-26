@@ -1,6 +1,6 @@
 # Prueba técnica: Godot 4.8 + Voxel Tools en Android
 
-**Estado:** [EN DESARROLLO]  
+**Estado:** [TERMINADO] — prueba técnica superada en emulador Android x86_64 de 16 KB.  
 **Propósito:** validar la compatibilidad técnica del candidato aprobado.  
 **No es el juego ni contiene mecánicas de producción.**
 
@@ -12,7 +12,7 @@ Esta prueba está aislada del futuro proyecto jugable. Su única finalidad es co
 4. Las bibliotecas Android ARM64 y x86_64 incluidas en Voxel Tools cumplen la alineación ELF de 16 KB.
 5. Todas las bibliotecas nativas de 64 bits incluidas en el APK final, incluidas las bibliotecas del propio motor Godot, cumplen la alineación ELF de 16 KB.
 6. Se comparan las plantillas APK precompiladas y la exportación Gradle con bibliotecas nativas sin comprimir.
-7. La variante de prueba puede instalarse e inicializar Godot y Voxel Tools en un emulador Android con páginas de memoria de 16 KB.
+7. La variante Gradle puede instalarse e inicializar Godot y Voxel Tools en un emulador Android con páginas de memoria de 16 KB.
 
 ## Dependencias fijadas
 
@@ -82,7 +82,7 @@ Para probar la variante Gradle:
 2. Configurar las mismas rutas del Android SDK y JDK.
 3. Exportar el preset Android Gradle Debug con la clave de depuración. Este preset utiliza compress_native_libraries=false.
 
-El preset empaqueta ARM64 y x86_64 exclusivamente para permitir la prueba en el emulador x86_64. Esto no define todavía las arquitecturas del producto final.
+Los dos presets empaquetan ARM64 y x86_64 exclusivamente para permitir la prueba en el emulador x86_64. Esto no define todavía las arquitecturas del producto final.
 
 ## Automatización
 
@@ -92,7 +92,7 @@ El workflow `.github/workflows/voxel-android-validation.yml` realiza las comprob
 2. Verificar bibliotecas Android ARM64 y x86_64.
 3. Ejecutar la prueba voxel Linux headless.
 4. Descargar y verificar las plantillas oficiales Godot 4.8.
-5. Configurar JDK 17 y Android SDK Platform 36 / Build Tools 36.1.0.
+5. Configurar JDK 17 y Android SDK Platform 36, Build Tools 36.1.0, Command-line Tools latest, NDK 29.0.14206865 y CMake 3.22.1.
 6. Exportar el APK precompilado de referencia.
 7. Verificar todas las bibliotecas nativas del APK, incluida la biblioteca de Godot.
 8. Comprobar el manifiesto y el método de compresión de cada biblioteca nativa de la variante precompilada.
@@ -126,7 +126,7 @@ El workflow usa acciones de código abierto fijadas a commits concretos. Los SDK
 
 ## Criterio de aprobación de esta prueba técnica
 
-La prueba técnica se podrá marcar como terminada cuando:
+La prueba técnica se considera terminada para el alcance del emulador cuando:
 - El workflow automatizado pase de principio a fin.
 - El proyecto cargue Voxel Tools y la prueba voxel termine correctamente.
 - Los binarios Android incluidos sean compatibles con páginas de 16 KB.
@@ -135,6 +135,16 @@ La prueba técnica se podrá marcar como terminada cuando:
 - Se documenten las limitaciones de rendimiento y cualquier validación física que todavía falte.
 
 Un fallo no se debe ocultar ni resolver cambiando silenciosamente de tecnología. Cualquier sustitución de Voxel Tools o cambio de motor se presentará al director antes de implementarse.
+
+## Resultado de la prueba técnica
+
+**[TERMINADO]** La ejecución [51867158308](https://github.com/ElFast-dev/Juego/actions/runs/51867158308) pasó todas las fases, incluida la instalación y ejecución del APK Gradle en el emulador Android API 36 con páginas de 16 KB. El log contiene el marcador `VOXEL_ANDROID_EMULATOR_TEST: PASS`.
+
+**[TERMINADO]** La repetición [51867408578](https://github.com/ElFast-dev/Juego/actions/runs/51867408578) también pasó usando la configuración explícita de NDK 29.0.14206865 y CMake 3.22.1.
+
+La prueba ejecutó Android x86_64. Las bibliotecas ARM64 pasaron la inspección ELF de 16 KB, pero todavía falta ejecutar el APK en un teléfono ARM64 físico. Tampoco se han medido rendimiento sostenido, memoria o temperatura en hardware real. Godot 4.8 sigue siendo candidato para producción, no una elección definitiva.
+
+La variante Gradle con `compress_native_libraries=false` es la que debe usarse para reproducir la prueba Android de 16 KB. La variante APK precompilada original se conserva como referencia histórica; terminó con SIGBUS en el emulador.
 
 
 ### Verificación del tamaño de página
