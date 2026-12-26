@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 1.6  
+> **Versión del documento:** 1.7  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -440,3 +440,20 @@ La observación visual es coherente con el contenido actual del smoke test: `Vox
 La APK de las publicaciones anteriores (workflow 51869131034 / artifact 17881177388 y workflow 51869723289 / artifact 17881182669) queda como entrega histórica y no debe confundirse con la compilación vigente indicada arriba.
 
 **[APROBADO] Tecnología de producción:** Godot 4.8 estable + Voxel Tools GDExtension v1.7x. El director aprobó expresamente esta combinación el 2026-12-25 después de revisar los resultados de CI, la compatibilidad ELF de 16 KB, el emulador Android API 36 y el arranque ARM64 físico. La adopción tecnológica no demuestra todavía el rendimiento de un mundo grande ni de una simulación compleja: se deberán medir CPU/GPU, memoria, temperatura y batería cuando exista un prototipo autorizado y se definan dispositivos objetivo.
+
+
+## 19. Estructura inicial del proyecto de producción
+
+**[EN DESARROLLO]** Se autorizó crear una base de producción independiente en `game/`, sin iniciar el desarrollo de mecánicas ni contenido jugable.
+
+Alcance autorizado:
+- Proyecto Godot 4.8 Standard con escena principal vacía.
+- Integración descargable y reproducible de Voxel Tools GDExtension v1.7x, fijada por URL y SHA-256.
+- Comprobación de que la extensión se carga y registra `VoxelTerrain`.
+- Preset Android Gradle Debug con bibliotecas nativas sin comprimir y SDK objetivo 36.
+- Automatización para exportar el APK, revisar bibliotecas nativas ELF de 16 KB y ejecutar la aplicación en un emulador Android de 16 KB.
+- Conservación de avisos de licencia de Godot y Voxel Tools.
+
+Límites: no se incorpora jugador, cámara, terreno, controles, interfaz, edificios, colonos, economía, agua ni otra mecánica. No se selecciona todavía el renderizador, la versión mínima de Android, las arquitecturas de distribución ni los objetivos de rendimiento. El identificador Android usado por la compilación DEBUG es provisional.
+
+Documentación: [game/README.md](game/README.md).

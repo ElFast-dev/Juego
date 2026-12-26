@@ -1,0 +1,8 @@
+; Proyecto de producción del videojuego.
+; La identidad visual, el renderizador y las opciones de presentación siguen pendientes.
+config_version=5
+
+[application]
+
+config/name="Juego - Producción"
+run/main_scene="res://scenes/main.tscn"
