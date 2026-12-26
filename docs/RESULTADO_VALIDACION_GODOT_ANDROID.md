@@ -1,110 +1,94 @@
 # Resultado de validación — prueba técnica Godot + Voxel Tools Android
 
-**Fecha:** 2026-12-25  
-**Estado:** [EN DESARROLLO]  
-**Última ejecución con resultado Android:** https://github.com/ElFast-dev/Juego/actions/runs/51865829228  
-**Ejecución vigente con nueva inspección ELF:** https://github.com/ElFast-dev/Juego/actions/runs/51866467400
+**Estado:** [TERMINADO] — prueba técnica en emulador x86_64 de 16 KB.  
+**Godot:** 4.8 estable.  
+**Extensión:** Voxel Tools GDExtension v1.7x.  
+**Ejecución satisfactoria:** https://github.com/ElFast-dev/Juego/actions/runs/51867158308
 
-## Entorno fijado
+## Alcance de la prueba
 
-- Godot 4.8 estable.
-- Voxel Tools GDExtension v1.7x.
-- SDK de Android 36 y Build Tools 36.1.0.
-- Java 17.
-- APK de prueba con arquitecturas ARM64 y x86_64.
-- Emulador objetivo: Android API 36, imagen `google_apis_ps16k`, ABI x86_64.
+Proyecto aislado en `prototypes/voxel_android/`. No es el juego y no contiene mecánicas de producción. La prueba se autorizó únicamente para verificar la integración de Godot/Voxel Tools y su ejecución en Android.
 
-## Comprobaciones superadas
+## Resultado
 
-1. Godot 4.8 cargó la extensión Voxel Tools en ejecución headless en Linux x86_64.
-2. Se registraron las clases de Voxel Tools necesarias.
-3. Se creó una biblioteca de bloques y se configuraron `VoxelTerrain`, `VoxelGeneratorFlat`, `VoxelMesherBlocky` y `VoxelViewer`.
-4. El área de terreno de prueba se generó; se leyó un vóxel sólido, se modificó a aire y se verificó la modificación.
-5. Las cuatro bibliotecas Android debug/release de Voxel Tools para ARM64 y x86_64 pasaron la verificación ELF de segmentos PT_LOAD para páginas de memoria de 16 KB.
-6. El APK se exportó correctamente desde Godot 4.8.
-7. `zipalign -c -P 16 -v 4` verificó la alineación ZIP del APK.
-8. `apkanalyzer` confirmó el target SDK 36 y las entradas nativas ARM64 y x86_64.
-9. El emulador confirmó `getconf PAGE_SIZE = 16384`.
-10. `adb install` instaló el APK con resultado `Success`.
+**[TERMINADO]** La ejecución 51867158308 completó el workflow con resultado `success`, incluido el paso de instalación y ejecución en emulador Android API 36 con imagen `google_apis_ps16k`.
 
-## Resultado del arranque Android
+El log confirma:
+- `adb shell getconf PAGE_SIZE` devuelve `16384`.
+- El APK Gradle se instala con resultado `Success`.
+- Godot crea `VkInstance` y `VkDevice` dentro de Android.
+- La CI detecta `VOXEL_ANDROID_SMOKE_TEST: PASS` en Logcat y emite `VOXEL_ANDROID_EMULATOR_TEST: PASS`.
+- El marcador de test se emite después de generar el terreno y leer/modificar un vóxel, de modo que la prueba de terreno se completó dentro de Android.
 
-La aplicación se lanzó, pero no llegó a inicializar Godot.
+## Verificaciones completadas
 
-Logcat del workflow 51865829228:
-- Android intentó iniciar `org.elfast.voxel.androidsmoke`.
-- El proceso falló con `Fatal signal 7 (SIGBUS), code 2 (BUS_ADRERR)`.
-- La traza nativa sitúa el fallo en `linker64`, en `__dl_memset_generic` / `ElfReader::Load` / `do_dlopen`, durante la inicialización `GodotLib.<clinit>`.
-- El motor no llegó a inicializarse; no hay evidencia de que Voxel Tools se haya cargado dentro de Android.
+1. Godot 4.8 carga Voxel Tools en Linux x86_64.
+2. Las clases Voxel Tools necesarias se registran y pueden instanciarse.
+3. Se genera un terreno de bloques; se lee un bloque sólido, se cambia a aire y se comprueba la modificación.
+4. Las cuatro bibliotecas Android debug/release de Voxel Tools para ARM64 y x86_64 pasan la verificación ELF de páginas de 16 KB.
+5. El APK de referencia se exporta y se comprueba.
+6. Todas las bibliotecas nativas de 64 bits del APK pasan la comprobación ELF, incluida la congruencia según `p_align`.
+7. La variante Gradle exporta con target SDK 36.
+8. Las seis bibliotecas nativas del APK Gradle se empaquetan sin compresión (ZIP_STORED).
+9. Las bibliotecas nativas pasan la verificación ELF de 16 KB.
+10. El APK Gradle pasa `zipalign -c -P 16 -v 4`.
+11. El manifiesto Gradle declara `android:extractNativeLibs="false"`.
+12. El APK se instala y ejecuta en el emulador Android con páginas de memoria de 16 KB.
 
-Esto confirma que el problema ocurre al cargar una biblioteca nativa de Godot/runtime o una biblioteca requerida en ese punto. El log por sí solo no identifica qué archivo ELF concreto está causando el fallo.
+## Comparación: plantillas precompiladas frente a Gradle
 
-## Verificación adicional incorporada
+### APK con plantillas precompiladas
 
-El verificador `prototypes/voxel_android/scripts/verify_android_libraries.py` ahora acepta un parámetro `--apk`. Con él:
-- Lee todas las bibliotecas `.so` empaquetadas en `lib/arm64-v8a/` y `lib/x86_64/`.
-- Verifica que sean ELF64 de la arquitectura esperada.
-- Comprueba que los segmentos PT_LOAD estén alineados para páginas de 16 KB.
-- Conserva la verificación anterior de las cuatro bibliotecas nativas de Voxel Tools.
+- Manifiesto: `android:extractNativeLibs="true"`.
+- `libgodot_android.so` y `libc++_shared.so` estaban comprimidas (ZIP_DEFLATED).
+- El APK se instalaba, pero el proceso terminaba con SIGBUS dentro de `linker64` durante la inicialización de Godot.
 
-El workflow 51866467400 incorpora esta comprobación después de exportar el APK y antes de la prueba en emulador. Si una biblioteca del motor —por ejemplo, `libgodot_android.so` o `libc++_shared.so`— no cumple el requisito, la CI lo identificará y se detendrá antes del arranque.
+### APK exportado con Gradle
 
-## Hallazgos y fuentes técnicas
+Preset `Android Gradle Debug`:
+- `gradle_build/use_gradle_build=true`.
+- `gradle_build/compress_native_libraries=false`.
+- `gradle_build/target_sdk="36"`.
 
-La documentación de Godot indica que el soporte de 16 KB para sus bibliotecas Android se incorporó al actualizar a NDK r28b (28.1.13356709). La incidencia inicial de Godot describía precisamente los binarios `libgodot_android.so` y `libc++_shared.so` sin alineación de 16 KB; la PR #106358 incorporó el cambio.
+Resultado:
+- Manifiesto: `android:extractNativeLibs="false"`.
+- Todas las bibliotecas nativas (Godot, libc++ y Voxel Tools) quedan ZIP_STORED, sin compresión.
+- El APK pasa alineación ZIP y ELF de 16 KB.
+- La aplicación arranca en el emulador, Godot inicializa Vulkan y la prueba voxel devuelve PASS.
 
-- PR Godot: https://github.com/godotengine/godot/pull/106358
-- Incidencia Godot: https://github.com/godotengine/godot/issues/106313
-- Android: https://developer.android.com/guide/practices/page-sizes
-- AOSP: https://source.android.com/docs/core/architecture/16kb-page-size/16kb
+La comparación valida la combinación de empaquetado Gradle y bibliotecas nativas sin compresión. No demuestra por separado qué atributo del manifiesto u opción ZIP fue la única causa del cierre anterior.
 
-La prueba actual no debe asumir que las plantillas oficiales 4.8 contienen una biblioteca incorrecta; la inspección ELF añadida debe determinarlo.
+## Entorno de compilación
 
-## Siguiente paso
-
-1. Obtener el resultado de la inspección de todas las bibliotecas nativas del APK.
-2. Si se identifica una biblioteca del motor incompatible, investigar la versión NDK/plantillas exactas y la vía gratuita de recompilación soportada por Godot.
-3. Repetir el APK en el emulador de 16 KB hasta que Godot inicie y el test voxel emita `VOXEL_ANDROID_SMOKE_TEST: PASS`.
-4. No sustituir Godot ni Voxel Tools sin presentar primero una propuesta al director.
-
-**Estado global:** [EN DESARROLLO]. El candidato todavía no está validado para Android.
-
-
-## Diagnóstico adicional del APK precompilado (workflow 51866702076)
-
-El workflow imprimió el manifiesto Android y los métodos de compresión de las bibliotecas nativas. El manifiesto declaró android:extractNativeLibs="true". Las bibliotecas del motor libgodot_android.so y libc++_shared.so se empaquetaron comprimidas (ZIP_DEFLATED, código 8) en ARM64 y x86_64. Las bibliotecas nativas de Voxel Tools se empaquetaron sin compresión (ZIP_STORED, código 0).
-
-Todas las bibliotecas nativas de 64 bits pasaron la comprobación ELF estática de 16 KB. La compresión, por sí sola, no demuestra la causa del SIGBUS, pero permite definir una comparación controlada.
-
-## Variante Gradle en curso
-
-Se añadió un segundo preset, Android Gradle Debug, que activa Godot Gradle Build y establece compress_native_libraries=false. El workflow instala el android_source.zip oficial de Godot 4.8, exporta una segunda APK y exige:
-- Todas las bibliotecas .so están en ZIP_STORED, sin compresión.
-- Todas las bibliotecas superan la comprobación ELF de 16 KB.
-- El APK pasa zipalign y tiene target SDK 36.
-- La variante Gradle es la que se instala y ejecuta en el emulador de 16 KB.
-
-La exportación Gradle mantiene las bibliotecas nativas precompiladas del motor; solo cambia su empaquetado. Por tanto, esta prueba permitirá comprobar si el cierre está relacionado con la forma de empaquetar las bibliotecas antes de plantear una recompilación del motor.
-
-Documentación oficial:
-- https://docs.godotengine.org/en/4.8/tutorials/export/android_gradle_build.html
-- https://docs.godotengine.org/en/4.8/classes/class_editorexportplatformandroid.html
-- https://developer.android.com/build/releases/past-releases/agp-3-6-0-release-notes
-
-Ejecución vigente: https://github.com/ElFast-dev/Juego/actions/runs/51867158308.
-
-
-## Requisitos del entorno Gradle
-
-Al revisar la documentación oficial de Godot 4.8 se detectó que el entorno Android de CI necesitaba más paquetes que los usados inicialmente. La guía manual oficial exige:
-- JDK 17.
-- Platform Tools.
+El workflow instala explícitamente:
+- OpenJDK 17.
 - Android Platform 36.
 - Build Tools 36.1.0.
+- Platform Tools.
 - Command-line Tools latest.
 - NDK 29.0.14206865.
 - CMake 3.22.1.
 
-Se actualizó la acción de setup Android para instalar todos estos componentes antes de exportar el preset Gradle. La ejecución 51867158308 no contiene este último ajuste; la siguiente ejecución será la que permita valorar la exportación Gradle con el entorno completo.
+El resultado satisfactorio 51867158308 se obtuvo antes de hacer obligatoria la instalación explícita de esas dos últimas herramientas; las fases de exportación Gradle y ejecución pasaron. Se está ejecutando una repetición con NDK/CMake fijados en CI para reforzar la reproducibilidad.
 
-Fuente: https://docs.godotengine.org/en/4.8/tutorials/export/exporting_for_android.html
+## Limitaciones
+
+- El emulador de CI utiliza ABI x86_64. Las bibliotecas ARM64 pasaron las comprobaciones ELF estáticas, pero aún no se ejecutan en un teléfono ARM64 físico.
+- No se han medido FPS, consumo de memoria, temperatura, batería ni estabilidad prolongada en un dispositivo real.
+- No se ha definido el rango mínimo de dispositivos Android del producto.
+- Esta validación no aprueba todavía Godot 4.8 como motor definitivo de producción.
+- No se ha iniciado desarrollo de mecánicas del juego.
+
+## Conclusión
+
+**[TERMINADO]** Godot 4.8 + Voxel Tools GDExtension v1.7x pueden cargar y ejecutar la prueba voxel en un emulador Android API 36 con páginas de memoria de 16 KB cuando se utiliza el preset Gradle con bibliotecas nativas sin comprimir.
+
+**Pendiente antes de cerrar la evaluación de producción:** ejecutar la misma prueba en hardware ARM64 físico y medir rendimiento móvil. La decisión final del motor sigue correspondiendo al director.
+
+## Fuentes técnicas
+
+- Godot 4.8 — Gradle builds: https://docs.godotengine.org/en/4.8/tutorials/export/android_gradle_build.html
+- Godot 4.8 — exportación Android: https://docs.godotengine.org/en/4.8/tutorials/export/exporting_for_android.html
+- Android — empaquetado de bibliotecas nativas: https://developer.android.com/build/releases/past-releases/agp-3-6-0-release-notes
+- Android — páginas de memoria de 16 KB: https://developer.android.com/guide/practices/page-sizes
+- GitHub Actions satisfactoria: https://github.com/ElFast-dev/Juego/actions/runs/51867158308
