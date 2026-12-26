@@ -327,8 +327,8 @@ func _run_mobile_controls_smoke_test() -> bool:
 	)
 	var second_camera_drag := InputEventScreenDrag.new()
 	second_camera_drag.index = 7
-	second_camera_drag.position = Vector2(540.0, 520.0)
-	second_camera_drag.screen_relative = Vector2(0.0, 12.0)
+	second_camera_drag.position = Vector2(552.0, 500.0)
+	second_camera_drag.screen_relative = Vector2(12.0, 0.0)
 	var yaw_before_second_finger := test_player.rotation.y
 	test_player.call("_handle_drag", second_camera_drag)
 	var second_finger_rotates_camera := not is_equal_approx(
