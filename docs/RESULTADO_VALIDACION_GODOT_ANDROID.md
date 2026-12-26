@@ -75,7 +75,7 @@ La repetición 51867408578 instaló explícitamente NDK 29.0.14206865 y CMake 3.
 
 ## Limitaciones
 
-- El emulador de CI utiliza ABI x86_64. Las bibliotecas ARM64 pasaron las comprobaciones ELF estáticas, pero aún no se ejecutan en un teléfono ARM64 físico.
+- El emulador de CI utiliza ABI x86_64. Además, el director informó que la APK se instaló y abrió en un teléfono Android ARM64 físico sin fallos reportados; no se registraron el modelo ni la versión Android.
 - No se han medido FPS, consumo de memoria, temperatura, batería ni estabilidad prolongada en un dispositivo real.
 - No se ha definido el rango mínimo de dispositivos Android del producto.
 - Esta validación no aprueba todavía Godot 4.8 como motor definitivo de producción.
@@ -85,7 +85,9 @@ La repetición 51867408578 instaló explícitamente NDK 29.0.14206865 y CMake 3.
 
 **[TERMINADO]** Godot 4.8 + Voxel Tools GDExtension v1.7x pueden cargar y ejecutar la prueba voxel en un emulador Android API 36 con páginas de memoria de 16 KB cuando se utiliza el preset Gradle con bibliotecas nativas sin comprimir.
 
-**Pendiente antes de cerrar la evaluación de producción:** ejecutar la misma prueba en hardware ARM64 físico y medir rendimiento móvil. La decisión final del motor sigue correspondiendo al director.
+**[TERMINADO]** La prueba básica de runtime ARM64 físico se completó según el reporte del director: la APK se instaló y abrió sin fallos reportados. La superficie blanca inferior y el fondo gris superior son coherentes con la escena plana sin texturas ni entorno personalizado.
+
+**Pendiente antes de cerrar la evaluación de producción:** medir rendimiento sostenido, memoria, temperatura y consumo de batería en dispositivos objetivo. La decisión final del motor sigue correspondiendo al director.
 
 ## Fuentes técnicas
 
@@ -148,3 +150,22 @@ La generación del sidecar se corrigió en el commit [71f3fe5](https://github.co
 **[TERMINADO]** APK universal del workflow 51870598047, descargada, extraída y checksum verificado.  
 **[EN DESARROLLO]** Smoke test del emulador Android API 36 de 16 KB de la ejecución 51870598047 (al actualizar este informe).  
 **[EN DESARROLLO]** Instalación y prueba del APK en un teléfono físico ARM64.
+
+
+## Validación física en teléfono ARM64
+
+**[TERMINADO]** El director confirmó que instaló y abrió la APK en su teléfono Android físico ARM64 sin cierres ni errores de ejecución reportados. La pantalla mostró una zona blanca en la parte inferior y un fondo gris en la parte superior.
+
+La observación es coherente con la configuración de la prueba, no un indicio suficiente de fallo:
+- `VoxelGeneratorFlat` está configurado con altura `0.0` y tipo sólido `1`, generando una superficie plana.
+- El script instancia `VoxelBlockyModelCube` pero no le asigna un atlas de texturas ni un material visual personalizado.
+- `project.godot` no declara un `WorldEnvironment`; Godot 4.8 documenta `Color(0.3, 0.3, 0.3, 1)` como color de limpieza predeterminado del viewport: https://docs.godotengine.org/en/4.8/classes/class_projectsettings.html
+- La guía de Voxel Tools v1.7x explica que los modelos cúbicos necesitan asignación de atlas/material para disponer de texturas personalizadas: https://github.com/Zylann/godot_voxel/blob/v1.7x/doc/source/blocky_terrain.md
+
+No se reportaron modelo del teléfono, versión de Android, tamaño de página del dispositivo ni captura de pantalla. Por eso se considera validado el arranque ARM64 básico, pero no el rendimiento sostenido ni el comportamiento térmico.
+
+## Recomendación tecnológica
+
+**[PROPUESTA]** Adoptar Godot 4.8 estable y Voxel Tools GDExtension v1.7x como base tecnológica de producción. La compatibilidad funcional básica se verificó en Linux, Android x86_64 con páginas de 16 KB, validaciones ELF estáticas en runner ARM64 y arranque ARM64 físico según el reporte del director. Esto elimina los principales riesgos de integración detectados en la prueba inicial. No demuestra todavía que un mundo grande ni una simulación de colonia compleja mantengan el rendimiento esperado; esas métricas requieren un prototipo autorizado y mediciones en dispositivos objetivo.
+
+La aprobación definitiva de la tecnología corresponde al director.
