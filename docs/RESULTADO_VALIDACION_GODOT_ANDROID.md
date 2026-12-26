@@ -95,3 +95,19 @@ La repetición 51867408578 instaló explícitamente NDK 29.0.14206865 y CMake 3.
 - Android — páginas de memoria de 16 KB: https://developer.android.com/guide/practices/page-sizes
 - GitHub Actions satisfactoria (prueba inicial): https://github.com/ElFast-dev/Juego/actions/runs/51867158308
 - GitHub Actions satisfactoria (NDK/CMake explícitos): https://github.com/ElFast-dev/Juego/actions/runs/51867408578
+
+
+## Validación ARM64 nativa en CI
+
+El job `arm64-static-validation` usa `ubuntu-24.04-arm`, runner estándar gratuito para repositorios públicos. En el workflow [51869037088](https://github.com/ElFast-dev/Juego/actions/runs/51869037088), el host se confirmó como `aarch64`, Voxel Tools v1.7x descargó con SHA-256 verificado y las bibliotecas Android ARM64 debug/release superaron la verificación ELF de 16 KB (`p_align=0x4000`).
+
+Esta validación es estática y no ejecuta el APK en Android ARM64. El runner no expone KVM para iniciar Cuttlefish en este entorno. El runtime ARM64 se comprobará con el APK universal en el teléfono físico.
+
+## Entrega del APK en el chat
+
+Se añadió `actions/upload-artifact@v4.6.2`, fijada por SHA, para publicar después de una prueba de emulador satisfactoria:
+- `voxel-android-gradle-debug.apk`.
+- `voxel-android-gradle-debug.apk.sha256`.
+- `voxel-android-install.txt`.
+
+La retención es de 30 días. La nueva compilación mantiene la escena abierta en Android después de ejecutar el test, para que el terreno generado pueda observarse en el teléfono. En Linux headless el test sigue cerrándose automáticamente.
