@@ -185,12 +185,12 @@ Esta prueba demuestra alineación ELF desde un host ARM64, pero no ejecuta Andro
 
 ## Descargar e instalar el APK de prueba
 
-Cuando el workflow termine correctamente, GitHub Actions publicará el artefacto `voxel-android-test-apk` con:
+GitHub Actions publica el artefacto `voxel-android-test-apk` después de que la exportación y las verificaciones estáticas del APK Gradle pasen. El workflow actualizado adelanta esa publicación antes de arrancar el emulador, para que la descarga no dependa de su tiempo de inicio. El artefacto contiene:
 - `voxel-android-gradle-debug.apk`: APK universal con ARM64-v8a y x86_64.
 - `voxel-android-gradle-debug.apk.sha256`: hash SHA-256.
 - `voxel-android-install.txt`: instrucciones.
 
-El artefacto dura 30 días. El APK es DEBUG, firmado con una clave temporal de CI y no es una versión final.
+El artefacto dura 30 días. La APK ya generada y entregada en este chat procede de la ejecución 51869131034 y completó también el test del emulador. Es DEBUG, firmada con una clave temporal de CI, y no es una versión final.
 
 En tu teléfono: descarga el APK desde el chat, ábrelo desde Descargas, permite temporalmente instalar desde esa fuente si Android lo solicita, pulsa Instalar y luego Abrir. La escena no contiene controles ni mecánicas de juego; muestra el terreno voxel después de validar su generación y edición, y permanece abierta.
 
