@@ -193,3 +193,17 @@ Cuando el workflow termine correctamente, GitHub Actions publicará el artefacto
 El artefacto dura 30 días. El APK es DEBUG, firmado con una clave temporal de CI y no es una versión final.
 
 En tu teléfono: descarga el APK desde el chat, ábrelo desde Descargas, permite temporalmente instalar desde esa fuente si Android lo solicita, pulsa Instalar y luego Abrir. La escena no contiene controles ni mecánicas de juego; muestra el terreno voxel después de validar su generación y edición, y permanece abierta.
+
+
+## APK publicada para prueba física
+
+La ejecución satisfactoria [51869131034](https://github.com/ElFast-dev/Juego/actions/runs/51869131034) publicó el artefacto `voxel-android-test-apk` (ID `17881177388`), disponible hasta el 25 de enero de 2027.
+
+La APK que se entrega en el chat:
+- Nombre: `voxel-android-gradle-debug.apk`.
+- Tamaño: 171.130.378 bytes.
+- SHA-256: `a5aedc58719f7673ed4104ec759e9545b2133eb2f8e02d7ad42fd6efbf64710f`.
+- Arquitecturas: ARM64-v8a y x86_64.
+- Nombre de aplicación en Android: Voxel Tools Android Smoke Test.
+
+La ejecución 51869131034 pasó el test del emulador de 16 KB y el job estático ARM64. La prueba en un teléfono físico ARM64 continúa pendiente.
