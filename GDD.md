@@ -199,7 +199,6 @@ No se ha aprobado una dirección artística o sonora detallada. No se generarán
 - **[APROBADO]** Godot 4.8 estable como candidato de motor para la prueba técnica; no constituye todavía la elección definitiva del motor de producción.
 - **[PROPUESTA]** Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción, pendiente de aprobación expresa del director y de perfilado de rendimiento a escala.
 - **[APROBADO]** Voxel Tools GDExtension v1.7x como primera tecnología voxel que se validará.
-- **[PROPUESTA]** La recomendación de adoptar Godot 4.8 + Voxel Tools está presentada en las secciones 20 y 23; la aprobación definitiva sigue pendiente del director.
 - **[IDEA]** Seleccionar lenguaje y herramientas de desarrollo.
 - **[IDEA]** Definir versión mínima de Android, gama de dispositivos y objetivos de rendimiento.
 - **[IDEA]** Definir renderizador móvil, compatibilidad de GPU y requisitos de memoria de 16 KB.
