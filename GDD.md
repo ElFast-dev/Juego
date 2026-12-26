@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** preproducción; prototipo de exploración Android en desarrollo.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 2.2  
+> **Versión del documento:** 2.3  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -255,6 +255,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [PROPUESTA] | Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción; rendimiento a escala aún pendiente de perfilado. | Recomendación técnica tras pruebas CI y teléfono ARM64 físico. |
 | 2026-12-25 | [TERMINADO] | La APK DEBUG de producción se instaló y abrió correctamente en el teléfono Android físico del director; la escena gris corresponde a la estructura vacía y no a un fallo de arranque. | Confirmación del director en el chat, artifact 17882783474. |
 | 2026-12-25 | [APROBADO] | Primer prototipo Android de exploración: mundo voxel procedural visible, primera persona, joystick virtual izquierdo y mirada por arrastre derecho; sin sistemas de colonia ni gestión. | Aprobación explícita del director en el chat. |
+| 2026-12-25 | [TERMINADO] | Prototipo de exploración compilado y validado en CI: 18 bloques voxel, capas verificadas, APK Gradle, ELF/ZIP de 16 KB y arranque en emulador Android API 36. La prueba física de esta build queda pendiente. | GitHub Actions 51880762651; artifact 17885573814; SHA-256 de APK `49e19df1f7650eb2af5495e1eedd227f725906582dd8a90ea3657347b4fa0d33`. |
 
 
 ## 25. Prototipo de exploración en primera persona para Android
@@ -285,6 +286,18 @@ Estas cuestiones no deben resolverse por suposición:
 **Fuera de alcance:** colonos, edificios, economía, recursos, agua, construcción, excavación, guardado, inventario, progresión y objetivos. El tamaño final del mundo, renderizador definitivo, versión mínima de Android y objetivos de rendimiento siguen pendientes. Los parámetros de relieve y controles son iniciales y provisionales.
 
 Investigación: [docs/INVESTIGACION_PROTOTIPO_EXPLORACION_ANDROID.md](docs/INVESTIGACION_PROTOTIPO_EXPLORACION_ANDROID.md).
+
+**[TERMINADO] Validación automatizada y APK DEBUG**
+- GitHub Actions: [ejecución 51880762651](https://github.com/ElFast-dev/Juego/actions/runs/51880762651), ambos jobs completados con `success`.
+- La escena headless generó 18 bloques y confirmó los IDs de césped, tierra y piedra mediante lectura de VoxelTool: `VOXEL_EXPLORATION_PROTOTYPE: PASS`.
+- La APK pasó comprobaciones ELF de 16 KB en ARM64 y x86_64, alineación del paquete, target SDK 36 y seis bibliotecas nativas sin compresión.
+- El emulador Android API 36 x86_64 informó tamaño de página 16384, instaló y abrió el APK: `VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS`.
+- Artefacto GitHub Actions: `juego-android-exploration-debug`, ID `17885573814`, retenido hasta el **25 de enero de 2027**.
+- APK: `juego-android-exploration-debug.apk`, tamaño **171.141.763 bytes**, SHA-256 `49e19df1f7650eb2af5495e1eedd227f725906582dd8a90ea3657347b4fa0d33`.
+- La verificación local posterior a descargar el artefacto devolvió `sha256sum -c: OK` y `unzip -t: No errors detected`.
+
+**[IDEA] Validación física pendiente**
+La siguiente comprobación es instalar esta nueva build en el teléfono del director y probar movimiento, giro de cámara, colisiones y estabilidad visual. La prueba de emulador y la instalación de la APK anterior de estructura vacía no sustituyen esta validación física. Todavía no se han medido FPS, memoria, temperatura ni consumo.
 
 
 ---

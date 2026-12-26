@@ -56,3 +56,20 @@ Preset: **Android Gradle Debug**. Salida:
 La CI comprueba el arranque headless, espera el procesado del área inicial y lee los tres materiales; después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
 
 Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **Desinstala la build DEBUG anterior antes de instalar una nueva**, ya que se reutiliza el identificador provisional `org.elfast.juego.dev` y Android no admite actualizar entre claves diferentes. Esta operación elimina los datos de esa instalación.
+
+
+### APK DEBUG validada por CI
+
+La ejecución [GitHub Actions 51880762651](https://github.com/ElFast-dev/Juego/actions/runs/51880762651) completó con éxito tanto el job de APK Android como la validación nativa ARM64.
+
+- Artefacto: `juego-android-exploration-debug` (ID `17885573814`).
+- Archivo: `juego-android-exploration-debug.apk`.
+- Tamaño: **171.141.763 bytes**.
+- SHA-256: `49e19df1f7650eb2af5495e1eedd227f725906582dd8a90ea3657347b4fa0d33`.
+- ABI incluidas: ARM64-v8a y x86_64.
+- Retención del artefacto hasta el **25 de enero de 2027**.
+
+La CI confirmó `VOXEL_EXPLORATION_PROTOTYPE: PASS` en headless y `VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS` en un emulador Android API 36 con páginas de memoria de 16 KB. También verificó las bibliotecas ELF, la alineación del APK, target SDK 36 y las seis bibliotecas nativas sin compresión.
+
+El director debe desinstalar la build DEBUG anterior antes de instalar esta nueva, ya que cada ejecución de CI genera una clave de firma temporal distinta. La prueba física de esta nueva APK todavía está pendiente.
+
