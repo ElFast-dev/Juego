@@ -422,6 +422,98 @@ func _wait_for_initial_meshes(terrain: Node3D) -> bool:
 	return false
 
 
+func _run_close_range_break_sequence_test(
+	terrain: Node3D, player: CharacterBody3D, surface: int
+) -> bool:
+	var tool: Object = terrain.call("get_voxel_tool")
+	var first_position := Vector3i(2, surface + 4, 1)
+	var second_position := Vector3i(3, surface + 4, 1)
+	var original_first := int(tool.call("get_voxel", first_position))
+	var original_second := int(tool.call("get_voxel", second_position))
+	if original_first != 0 or original_second != 0:
+		_fail("Las celdas de prueba de rotura cercana no están vacías.")
+		return false
+	if (
+		not bool(player.call("_is_voxel_editable", first_position))
+		or not bool(player.call("_is_voxel_editable", second_position))
+	):
+		_fail("Las celdas de prueba de rotura cercana no están cargadas/editables.")
+		return false
+
+	var saved_transform := player.global_transform
+	var saved_camera_rotation := player.get_node("Camera3D").rotation
+	var viewport_size := player.get_viewport().get_visible_rect().size
+	var screen_center := viewport_size * 0.5
+
+	# La primera cara está a 0,5 m del eje del personaje.
+	player.global_position = Vector3(1.5, float(surface + 2) + 0.4, 1.5)
+	player.rotation.y = -PI * 0.5
+	player.get_node("Camera3D").rotation = Vector3.ZERO
+	tool.call("set_voxel", first_position, 1)
+	tool.call("set_voxel", second_position, 1)
+
+	var near_capsule_overlap := bool(
+		player.call("_voxel_overlaps_player_body", first_position)
+	)
+	var initial_hit: Object = player.call("_raycast_voxel_at_screen_position", screen_center)
+	var initial_target_ok := (
+		initial_hit != null
+		and initial_hit.get("position") == first_position
+	)
+	if near_capsule_overlap or not initial_target_ok:
+		tool.call("set_voxel", first_position, original_first)
+		tool.call("set_voxel", second_position, original_second)
+		player.global_transform = saved_transform
+		player.get_node("Camera3D").rotation = saved_camera_rotation
+		_fail(
+			"La prueba de minería cercana no seleccionó el primer bloque. "
+			+ "Capsule overlap=" + str(near_capsule_overlap)
+			+ ", hit=" + str(initial_hit)
+		)
+		return false
+
+	player.set("_interaction_active", true)
+	player.set("_interaction_screen_position", screen_center)
+	player.set("_interaction_press_elapsed", 0.0)
+	player.set("_interaction_target_elapsed", 0.0)
+	player.set("_interaction_target", Vector3i(2147483647, 2147483647, 2147483647))
+	player.set("_did_break_during_interaction", false)
+
+	# Dos pasos de 0,36 s rompen el primer bloque (el umbral es 0,7 s).
+	player.call("_update_block_interaction", 0.36)
+	player.call("_update_block_interaction", 0.36)
+	var first_block_broken := int(tool.call("get_voxel", first_position)) == 0
+
+	# Sin levantar el dedo, el raycast debe avanzar al bloque contiguo.
+	var second_hit: Object = player.call("_raycast_voxel_at_screen_position", screen_center)
+	var advanced_to_second := (
+		second_hit != null
+		and second_hit.get("position") == second_position
+	)
+	player.call("_update_block_interaction", 0.36)
+	player.call("_update_block_interaction", 0.36)
+	var second_block_broken := int(tool.call("get_voxel", second_position)) == 0
+
+	player.call("_cancel_block_interaction")
+	tool.call("set_voxel", first_position, original_first)
+	tool.call("set_voxel", second_position, original_second)
+	player.global_transform = saved_transform
+	player.get_node("Camera3D").rotation = saved_camera_rotation
+
+	if not first_block_broken or not advanced_to_second or not second_block_broken:
+		_fail(
+			"La rotura cercana/continua falló. Primer bloque="
+			+ str(first_block_broken)
+			+ ", raycast avanzó=" + str(advanced_to_second)
+			+ ", segundo bloque=" + str(second_block_broken)
+		)
+		return false
+
+	print("VOXEL_CLOSE_RANGE_BREAK: PASS")
+	print("VOXEL_CONTINUOUS_BREAK_SEQUENCE: PASS")
+	return true
+
+
 func _run_block_interaction_smoke_test(
 	terrain: Node3D, player: CharacterBody3D, surface: int
 ) -> bool:
@@ -468,11 +560,13 @@ func _run_block_interaction_smoke_test(
 		_fail("La muestra seleccionada para rotura no es piedra.")
 		return false
 	var break_editable := bool(player.call("_is_voxel_editable", break_position))
-	var break_protected := bool(player.call("_voxel_overlaps_player_protection", break_position))
+	var break_body_overlap := bool(player.call("_voxel_overlaps_player_body", break_position))
+	var break_is_support := bool(player.call("_voxel_is_player_support", break_position))
 	print(
 		"VOXEL_BREAK_DIAGNOSTIC before: id=", original_break_id,
 		" editable=", break_editable,
-		" overlaps_player=", break_protected,
+		" body_overlap=", break_body_overlap,
+		" is_support=", break_is_support,
 		" player=", player.global_position,
 		" voxel=", break_position
 	)
@@ -504,27 +598,49 @@ func _run_block_interaction_smoke_test(
 	# Este smoke test corre antes del raycast final de aparición; colocamos al
 	# jugador sobre la muestra para probar realmente el volumen de apoyo.
 	player.global_position = Vector3(1.5, float(surface + 1) + 0.06, 1.5)
-	var support_overlaps_player := bool(
-		player.call("_voxel_overlaps_player_protection", support_position)
+	var support_is_protected := bool(
+		player.call("_voxel_is_player_support", support_position)
+	)
+	var support_intersects_capsule := bool(
+		player.call("_voxel_overlaps_player_body", support_position)
 	)
 	var support_broke := bool(player.call("try_break_voxel_at", support_position))
 	var support_after_id := int(tool.call("get_voxel", support_position))
 	player.global_position = original_player_position
 	print(
 		"VOXEL_SUPPORT_DIAGNOSTIC id=", support_id,
-		" overlaps_player=", support_overlaps_player,
+		" support_protected=", support_is_protected,
+		" capsule_overlap=", support_intersects_capsule,
 		" broke=", support_broke,
 		" after_id=", support_after_id
 	)
 	if (
 		support_id != 1
-		or not support_overlaps_player
+		or not support_is_protected
+		or support_intersects_capsule
 		or support_broke
 		or support_after_id != support_id
 	):
 		_fail("La protección del bloque que sostiene al jugador no funcionó.")
 		return false
 	print("VOXEL_PLAYER_SUPPORT_PROTECTION: PASS")
+
+	# La altura aprobada debe coincidir con la cápsula física de la escena.
+	var player_collision := player.get_node("CollisionShape3D") as CollisionShape3D
+	var player_capsule := player_collision.shape as CapsuleShape3D
+	if (
+		not is_equal_approx(float(player.call("get_player_height_meters")), 1.85)
+		or not is_equal_approx(player_capsule.height, 1.85)
+	):
+		_fail("La cápsula del jugador no mide los 1,85 m aprobados.")
+		return false
+	if not is_equal_approx(player_capsule.radius, 0.34):
+		_fail("El radio de la cápsula cambió inesperadamente.")
+		return false
+	print("VOXEL_PLAYER_SCALE_1_85M: PASS")
+
+	if not await _run_close_range_break_sequence_test(terrain, player, surface):
+		return false
 
 	# Colocar césped en una celda vacía dentro de un chunk cargado y retirarlo al terminar.
 	var place_position := Vector3i(12, 15, 12)

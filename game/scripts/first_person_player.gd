@@ -16,7 +16,8 @@ const AIR_BLOCK_ID := 0
 const MOUSE_INTERACTION_ID := -2
 const INVALID_VOXEL_POSITION := Vector3i(2147483647, 2147483647, 2147483647)
 const TOUCH_TAP_MAX_MOVEMENT := 18.0
-const PLAYER_PROTECTION_HALF_EXTENT := 0.52
+const PLAYER_HEIGHT_METERS := 1.85
+const PLAYER_CAPSULE_RADIUS_METERS := 0.34
 const PLAYER_SUPPORT_PROTECTION_DEPTH := 0.18
 
 @onready var _camera: Camera3D = $Camera3D
@@ -90,6 +91,10 @@ func get_block_break_hold_seconds() -> float:
 
 func get_place_tap_max_seconds() -> float:
 	return PLACE_TAP_MAX_SECONDS
+
+
+func get_player_height_meters() -> float:
+	return PLAYER_HEIGHT_METERS
 
 
 func set_controls_enabled(enabled: bool) -> void:
@@ -378,48 +383,65 @@ func _is_voxel_editable(position: Vector3i) -> bool:
 	)
 
 
-func _get_player_protection_bounds() -> AABB:
-	var half_extent := PLAYER_PROTECTION_HALF_EXTENT
-	return AABB(
-		global_position + Vector3(-half_extent, -PLAYER_SUPPORT_PROTECTION_DEPTH, -half_extent),
-		Vector3(
-			half_extent * 2.0,
-			1.8 + PLAYER_SUPPORT_PROTECTION_DEPTH,
-			half_extent * 2.0
-		)
-	)
-
-
-func _voxel_overlaps_player_protection(position: Vector3i) -> bool:
-	if not is_instance_valid(_voxel_terrain):
-		return false
+func _get_voxel_world_bounds(position: Vector3i) -> AABB:
 	var voxel_world_origin := _voxel_terrain.to_global(Vector3(position))
-	var voxel_bounds := AABB(voxel_world_origin, Vector3.ONE)
-	return voxel_bounds.intersects(_get_player_protection_bounds())
-
-
-func _get_player_body_bounds() -> AABB:
-	var radius := 0.34
-	var height := 1.8
-	return AABB(
-		global_position + Vector3(-radius, 0.0, -radius),
-		Vector3(radius * 2.0, height, radius * 2.0)
-	)
+	return AABB(voxel_world_origin, Vector3.ONE)
 
 
 func _voxel_overlaps_player_body(position: Vector3i) -> bool:
 	if not is_instance_valid(_voxel_terrain):
 		return false
-	var voxel_world_origin := _voxel_terrain.to_global(Vector3(position))
-	var voxel_bounds := AABB(voxel_world_origin, Vector3.ONE)
-	return voxel_bounds.intersects(_get_player_body_bounds())
+
+	# Distancia mínima entre el eje vertical de la cápsula y la caja del vóxel.
+	# Evita falsos positivos de la antigua caja envolvente de 1,04 m de ancho.
+	var voxel_bounds := _get_voxel_world_bounds(position)
+	var closest_x := clampf(global_position.x, voxel_bounds.position.x, voxel_bounds.end.x)
+	var closest_z := clampf(global_position.z, voxel_bounds.position.z, voxel_bounds.end.z)
+	var distance_x := global_position.x - closest_x
+	var distance_z := global_position.z - closest_z
+
+	var capsule_axis_bottom := global_position.y + PLAYER_CAPSULE_RADIUS_METERS
+	var capsule_axis_top := global_position.y + PLAYER_HEIGHT_METERS - PLAYER_CAPSULE_RADIUS_METERS
+	var distance_y := 0.0
+	if capsule_axis_top < voxel_bounds.position.y:
+		distance_y = voxel_bounds.position.y - capsule_axis_top
+	elif capsule_axis_bottom > voxel_bounds.end.y:
+		distance_y = capsule_axis_bottom - voxel_bounds.end.y
+
+	var distance_squared := (
+		distance_x * distance_x
+		+ distance_y * distance_y
+		+ distance_z * distance_z
+	)
+	var radius_squared := PLAYER_CAPSULE_RADIUS_METERS * PLAYER_CAPSULE_RADIUS_METERS
+	return distance_squared < radius_squared - 0.00001
+
+
+func _voxel_is_player_support(position: Vector3i) -> bool:
+	if not is_instance_valid(_voxel_terrain):
+		return false
+
+	# Protege solo el vóxel que sostiene la base del jugador.
+	var voxel_bounds := _get_voxel_world_bounds(position)
+	var support_gap := global_position.y - voxel_bounds.end.y
+	if support_gap < -0.02 or support_gap > PLAYER_SUPPORT_PROTECTION_DEPTH:
+		return false
+
+	var closest_x := clampf(global_position.x, voxel_bounds.position.x, voxel_bounds.end.x)
+	var closest_z := clampf(global_position.z, voxel_bounds.position.z, voxel_bounds.end.z)
+	var distance_x := global_position.x - closest_x
+	var distance_z := global_position.z - closest_z
+	return (
+		distance_x * distance_x + distance_z * distance_z
+		<= PLAYER_CAPSULE_RADIUS_METERS * PLAYER_CAPSULE_RADIUS_METERS
+	)
 
 
 func try_break_voxel_at(position: Vector3i) -> bool:
 	if not _is_voxel_editable(position):
 		return false
-	# No se puede destruir el voxel que intersecta el cuerpo ni el que sostiene los pies.
-	if _voxel_overlaps_player_protection(position):
+	# No se puede romper un vóxel que atraviesa la cápsula ni el que sostiene los pies.
+	if _voxel_overlaps_player_body(position) or _voxel_is_player_support(position):
 		return false
 	var current_id := int(_voxel_tool.call("get_voxel", position))
 	if current_id == AIR_BLOCK_ID:

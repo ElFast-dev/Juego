@@ -70,6 +70,9 @@ jobs:
           grep -F "VOXEL_INPUT_GESTURE_REGRESSIONS: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           grep -F "VOXEL_BLOCK_INTERACTION: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           grep -F "VOXEL_BREAK_NO_GREEN_OVERLAY: PASS" "$RUNNER_TEMP/exploration-prototype.log"
+          grep -F "VOXEL_PLAYER_SCALE_1_85M: PASS" "$RUNNER_TEMP/exploration-prototype.log"
+          grep -F "VOXEL_CLOSE_RANGE_BREAK: PASS" "$RUNNER_TEMP/exploration-prototype.log"
+          grep -F "VOXEL_CONTINUOUS_BREAK_SEQUENCE: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           grep -F "VOXEL_PLACE_UNDER_AIRBORNE_PLAYER: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           grep -F "VOXEL_PLAYER_SUPPORT_PROTECTION: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           if grep -Eq "_create_temporary_break_cover|BREAK_COVER_SCALE|BREAK_COVER_RENDER_FRAMES|_temporary_break_covers" "$PROJECT_PATH/scripts/first_person_player.gd"; then
