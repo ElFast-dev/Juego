@@ -181,7 +181,7 @@ La comparación está en curso: https://github.com/ElFast-dev/Juego/actions/runs
 
 El workflow ejecuta `arm64-static-validation` en `ubuntu-24.04-arm`, un runner Linux ARM64 estándar disponible para repositorios públicos sin coste dentro de las condiciones de GitHub Actions. Confirma el host `aarch64`, descarga Voxel Tools v1.7x con SHA-256 fijado y verifica sus bibliotecas Android ARM64/x86_64.
 
-Esta prueba demuestra alineación ELF desde un host ARM64, pero no ejecuta Android. Para probar el runtime ARM64 se usará el APK universal en un teléfono físico. GitHub ARM64 runner no expone KVM para arrancar Cuttlefish Android ARM64 en este entorno.
+Esta prueba demuestra alineación ELF desde un host ARM64, pero no ejecuta Android. El runtime ARM64 básico se confirmó aparte cuando el director instaló y abrió la APK en su teléfono físico, sin fallos reportados. GitHub ARM64 runner no expone KVM para arrancar Cuttlefish Android ARM64 en este entorno.
 
 ## Descargar e instalar el APK de prueba
 
@@ -206,7 +206,7 @@ La APK que se entrega en el chat:
 - Arquitecturas: ARM64-v8a y x86_64.
 - Nombre de aplicación en Android: Voxel Tools Android Smoke Test.
 
-La ejecución 51869131034 pasó el test del emulador de 16 KB y el job estático ARM64. La prueba en un teléfono físico ARM64 continúa pendiente.
+La ejecución 51870598047 pasó el test del emulador de 16 KB y el job estático ARM64. El arranque en teléfono ARM64 físico también se completó según el reporte del director.
 
 
 ## Resultado en teléfono ARM64 físico
