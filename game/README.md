@@ -18,7 +18,7 @@ El proyecto principal está en este directorio y permanece separado de `prototyp
 - Terreno voxel procedural de bloques con capas de césped, tierra y piedra.
 - `VoxelMesherBlocky` y biblioteca de modelos con cuatro IDs (aire + tres materiales).
 - `VoxelTerrain` y `VoxelViewer` unido a la cámara del jugador; generación y colisiones cercanas.
-- Jugador `CharacterBody3D`, cámara en primera persona y cápsula de colisión.
+- Jugador `CharacterBody3D`, cámara en primera persona y cápsula de colisión de **1,85 m**; la escena y el controlador comparten esta medida.
 - Aparición protegida: el terreno permanece oculto mientras Voxel Tools procesa las mallas del volumen inicial completo (48×32×48); el jugador no recibe entrada ni gravedad hasta que un raycast confirma una colisión real bajo la cápsula.
 - Android: joystick virtual inferior izquierdo, botón circular de salto en la parte inferior derecha y arrastre de cámara. El HUD no contiene botones separados para romper o colocar.
 - Escritorio para depuración: WASD para moverse, barra espaciadora para saltar y ratón para mirar.
@@ -31,6 +31,8 @@ La revisión separa el dedo de edición del dedo de cámara. El dedo que pulsa c
 **La construcción se permite mientras se camina, se retrocede, se desplaza lateralmente o se salta.** La zona del joystick ahora es circular (radio táctil 1,55× el radio visible) para no reservar un rectángulo enorme de pantalla. Se puede mantener el movimiento con un dedo y tocar el mundo con otro. La colocación solo se bloquea cuando el nuevo bloque se superpone al volumen del cuerpo; el espacio bajo los pies queda disponible si el jugador está suficientemente elevado.
 
 Se retiró el cubo verde temporal que aparecía al romper. Sin esa cubierta puede verse un hueco de malla durante un instante mientras Voxel Tools regenera de forma asíncrona los chunks vecinos; subir el presupuesto de remallado puede afectar los FPS y no se modifica sin mediciones. La revisión superó CI y emulador (run #30); la prueba táctil en teléfono sigue pendiente.
+
+La minería cercana se corrigió usando la cápsula física real en vez de una caja de seguridad de 1,04 m de ancho que impedía romper bloques laterales a menos de 0,52 m del centro. Ahora la protección corporal usa la cápsula de radio 0,34 m y altura 1,85 m; el bloque que sostiene los pies se protege por una comprobación aparte. Se añadieron pruebas de rotura a 0,5 m y de romper dos bloques seguidos manteniendo el mismo contacto.
 
 No se incluyen inventario, recogida de bloques ni guardado persistente; tampoco colonos, edificios, economía, recursos, agua, progresión ni objetivos. El alcance de 8 bloques está aprobado; el umbral de toque de 0,18 s y la rotura de 0,7 s siguen siendo parámetros técnicos de prueba.
 
@@ -62,7 +64,7 @@ Preset: **Android Gradle Debug**. Salida:
 
 `game/build/juego-android-exploration-debug.apk`
 
-La CI comprueba el arranque headless, la separación entre dedo de edición y dedo de cámara, el umbral de arrastre, la construcción con movimiento/salto, alcance de 8 bloques, rotura/colocación y protección del cuerpo/apoyo después de editar. El terreno no se hace visible y el jugador no recibe controles hasta superar además el raycast de colisión de aparición. Después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
+La CI comprueba el arranque headless, la separación entre dedo de edición y dedo de cámara, el umbral de arrastre, la construcción con movimiento/salto, la rotura cercana a 0,5 m, la secuencia de dos bloques en una pulsación mantenida, la altura de cápsula de 1,85 m, el alcance de 8 bloques y la protección del cuerpo/apoyo. El terreno no se hace visible y el jugador no recibe controles hasta superar además el raycast de colisión de aparición. Después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
 
 Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **Desinstala la build DEBUG anterior antes de instalar una nueva**, ya que se reutiliza el identificador provisional `org.elfast.juego.dev` y Android no admite actualizar entre claves diferentes. Esta operación elimina los datos de esa instalación.
 

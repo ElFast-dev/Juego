@@ -1,8 +1,8 @@
 # GDD — Documento de diseño del videojuego
 
-> **Estado del proyecto:** preproducción; prototipo de exploración Android operativo; revisión de controles táctiles implementada y verificada automáticamente en CI/emulador, pendiente de validación física del director; desarrollo del juego de gestión aún no iniciado.  
+> **Estado del proyecto:** preproducción; prototipo de exploración Android operativo; corrección de minería a corta distancia y escala del personaje en validación automatizada; prueba física pendiente; desarrollo del juego de gestión aún no iniciado.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 3.7  
+> **Versión del documento:** 3.8  
 > **Última actualización:** 2026-12-26  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -111,6 +111,8 @@ No se ha aprobado ningún algoritmo, dimensión, cantidad de biomas ni estructur
 ### 5.1. Modificación directa del terreno
 
 - **[APROBADO]** El jugador debe poder modificar directamente el terreno.
+- **[APROBADO]** Cada vóxel/bloque del mundo mide **1 × 1 × 1 metro**.
+- **[APROBADO]** El personaje controlado por el jugador mide **1,85 metros de altura**.
 - **[APROBADO]** Romper bloques manteniendo una pulsación sobre el bloque señalado por el dedo.
 - **[APROBADO]** Colocar césped (ID de bloque 1) como material inicial de prueba, tocando la cara deseada; el nuevo bloque se crea en la celda contigua correspondiente a esa cara.
 - **[APROBADO]** La selección de bloques para romper y colocar se realiza desde el punto exacto de la pantalla donde toca el jugador, no desde una mira fija en el centro. La interacción puede iniciarse en cualquier zona de pantalla que no esté ocupada por un control táctil existente.
@@ -241,6 +243,7 @@ Estas cuestiones no deben resolverse por suposición:
 | Fecha | Estado | Decisión o cambio | Origen |
 |---|---|---|---|
 | 2026-12-25 | [APROBADO] | Juego voxel de gestión de colonias en primera persona. | Decisión del director en la conversación del proyecto. |
+| 2026-12-26 | [APROBADO] | Escala del mundo: cada vóxel mide 1 × 1 × 1 m; altura del personaje: 1,85 m. | Aclaración explícita del director. |
 | 2026-12-25 | [APROBADO] | El jugador desempeña el papel de líder de la colonia. | Decisión del director. |
 | 2026-12-25 | [APROBADO] | Android es la plataforma objetivo. | Decisión del director. |
 | 2026-12-25 | [APROBADO] | El mundo es procedural. | Decisión del director. |
@@ -629,3 +632,29 @@ La validación automatizada no sustituye la prueba táctil en el teléfono del d
 
 El informe comparativo y las fuentes de diseño se registran en [docs/INVESTIGACION_CONTROLES_TACTILES_ANDROID.md](docs/INVESTIGACION_CONTROLES_TACTILES_ANDROID.md).
 
+
+
+
+## 27. Minería a corta distancia y escala física del jugador
+
+**[APROBADO] Escala del mundo**
+- Cada vóxel mide exactamente **1 × 1 × 1 metro**.
+- El personaje controlado por el jugador mide **1,85 metros de altura**.
+- La cápsula de Godot utiliza 1,85 m de altura total y conserva el radio técnico de 0,34 m ya usado por el prototipo. El radio no representa una decisión adicional sobre la anchura visual del personaje.
+- La cámara permanece a 1,62 m sobre la base del personaje; esta altura visual no cambia la medida total de la cápsula.
+
+**[EN DESARROLLO] Corrección del picado cercano**
+- Se elimina la antigua protección basada en una caja AABB de 1,04 m de ancho y 1,98 m de alto, que rechazaba bloques cercanos aunque no invadieran el cuerpo real.
+- La protección corporal se calcula con la distancia entre el eje de la cápsula vertical y la caja del vóxel. Solo se impide romper o colocar cuando el bloque penetra la cápsula real.
+- La protección del bloque que sostiene los pies se comprueba por separado, usando su cara superior y el radio real de la base. De este modo no se permite quitar el suelo bajo el jugador, pero sí picar el bloque lateral que está a 0,5 m del centro.
+- El rayo de Voxel Tools continúa trabajando en coordenadas mundiales y entrega la distancia hasta la superficie impactada; la dificultad de corta distancia procedía de la protección local demasiado amplia, no de un alcance mínimo impuesto por el raycast.
+- Mantener la pulsación debe permitir una secuencia de bloques: al desaparecer el primero, el rayo vuelve a encontrar el siguiente bloque de la línea y empieza su temporizador de rotura.
+
+**[EN DESARROLLO] Pruebas nuevas**
+- Comprobar que la cápsula de la escena mide 1,85 m y coincide con la constante de movimiento.
+- Comprobar que un bloque adyacente a 0,5 m del eje del jugador queda fuera de la cápsula y se puede romper.
+- Mantener una interacción simulada a través de dos bloques contiguos: el primero debe pasar a aire, el rayo debe avanzar al segundo y el segundo debe romperse sin cancelar el contacto.
+- Comprobar que el bloque inmediatamente bajo los pies sigue protegido y que se puede colocar bajo el jugador cuando salta.
+- La CI y el emulador Android confirman la lógica; la sensación final de minería a corta distancia requiere prueba en el teléfono físico del director.
+
+Investigación técnica: [docs/INVESTIGACION_ROTURA_CORTA_DISTANCIA.md](docs/INVESTIGACION_ROTURA_CORTA_DISTANCIA.md).

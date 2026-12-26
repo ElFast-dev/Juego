@@ -1,0 +1,90 @@
+# Investigación técnica: rotura de vóxeles a corta distancia
+
+> **Fecha:** 26 de diciembre de 2026.  
+> **Contexto:** Android, Godot 4.8 y Voxel Tools GDExtension v1.7x.  
+> **Reglas aprobadas:** vóxel de 1 × 1 × 1 m, personaje de 1,85 m, rotura por pulsación mantenida, alcance máximo de 8 bloques y sin botones exclusivos para romper/colocar.
+
+## 1. Síntomas reportados
+
+El director indicó dos comportamientos:
+- El jugador no puede romper bloques cuando está cerca y debe alejarse para conseguirlo.
+- A veces logra romper un primer bloque, pero luego no consigue romper los siguientes.
+
+La escala del mundo y del personaje quedó aclarada en este mismo reporte: cada celda mide un metro cúbico y el personaje mide 1,85 m de alto.
+
+## 2. Causa del bloqueo a corta distancia
+
+El código anterior rechazaba un bloque si su AABB se intersectaba con otra AABB de protección del jugador. Esta zona medía:
+- **1,04 m de ancho y 1,04 m de profundidad** (semiextensión horizontal de 0,52 m).
+- **1,98 m de alto**, desde 0,18 m por debajo de los pies hasta 1,8 m por encima.
+- La cápsula de colisión real, en cambio, tenía 0,68 m de diámetro (radio 0,34 m) y 1,8 m de alto.
+
+Una celda que empieza a 0,5 m del eje del personaje queda fuera de la cápsula de radio 0,34 m, pero sí intersecta la caja artificial de 0,52 m. Como cada vóxel mide 1 m, este margen impedía romper precisamente el bloque que está pegado al costado del jugador.
+
+La caja también mezclaba dos propósitos distintos: no atravesar el cuerpo y evitar romper el suelo de apoyo. Se separaron.
+
+## 3. Alternativas evaluadas
+
+### A. Mantener la AABB y reducir su semiextensión
+
+Sería sencillo reducir 0,52 m hasta algo cercano a 0,34 m. Sin embargo, una caja sigue protegiendo también las esquinas. Una celda que solo roza una esquina de la caja se rechazaría aunque la cápsula circular no la toque.
+
+**No elegida:** continúa produciendo falsos positivos en intersecciones diagonales.
+
+### B. Consultar el motor de físicas en cada intento de rotura
+
+Se podría realizar una consulta de formas sobre el espacio físico con la cápsula y el cubo del bloque. Es fiel al estado de físicas, pero añade consultas y dependencias del paso de física/colisión del chunk para una validación que se puede calcular analíticamente.
+
+**No elegida:** es más compleja y no hace falta para una cápsula vertical y vóxeles cúbicos alineados.
+
+### C. Distancia exacta entre el eje de la cápsula y la caja del vóxel
+
+La cápsula vertical equivale a un segmento central de longitud `altura - 2 × radio`, ampliado por el radio. Se calcula la distancia mínima de ese segmento a la caja del vóxel. El bloque se considera intrusivo solo cuando esa distancia es menor que el radio. La tangencia exacta no se considera penetración.
+
+**Elegida:** es una operación matemática corta, no necesita consultas de físicas, respeta el radio real y evita bloquear las esquinas vacías de la caja envolvente.
+
+La protección del apoyo se evalúa aparte: el bloque debe tener su cara superior a no más de 0,18 m por debajo de la base del jugador y su huella debe solaparse con el radio de la cápsula. Así se conserva el suelo sin prohibir picar paredes cercanas.
+
+## 4. Raycast de Voxel Tools
+
+La documentación oficial especifica que `VoxelTool.raycast()`:
+- recibe origen y dirección en coordenadas mundiales;
+- devuelve el primer vóxel alcanzado mediante DDA;
+- no necesita depender de los colliders físicos;
+- entrega `VoxelRaycastResult.distance`, medida desde el origen del rayo hasta la superficie del cubo impactado, y `position`, el voxel seleccionado.
+
+No se documenta una distancia mínima de selección. El código anterior ampliaba el rayo por la separación entre cámara y personaje y después comprobaba la distancia desde el jugador; la nueva corrección no reduce el alcance aprobado de 8 m ni cambia el sistema de selección por coordenada táctil.
+
+Fuentes:
+- Voxel Tools, API `VoxelTool.raycast()`: https://voxel-tools.readthedocs.io/en/latest/api/VoxelTool/
+- Voxel Tools, `VoxelRaycastResult.distance` y `position`: https://voxel-tools.readthedocs.io/en/latest/api/VoxelRaycastResult/
+- Voxel Tools, terreno blocky y selección de vóxeles: https://voxel-tools.readthedocs.io/en/latest/doc/source/blocky_terrain.html
+- Godot, `CapsuleShape3D.height` (altura total incluyendo las semiesferas) y radio: https://docs.godotengine.org/en/stable/classes/class_capsuleshape3d.html
+
+## 5. Dimensiones adoptadas
+
+- Vóxel: **1 × 1 × 1 m**.
+- Personaje: **1,85 m** de altura total.
+- Cápsula: **1,85 m** de altura total y **0,34 m** de radio. El radio conserva el valor técnico ya utilizado; no supone una definición artística de la anchura del modelo.
+- Cámara: **1,62 m** sobre la base del personaje; se conserva la altura de vista previa existente.
+
+Godot documenta que `CapsuleShape3D.height` es la altura completa, incluidas ambas semiesferas. Por eso el centro de la cápsula se coloca a 0,925 m sobre la base del personaje.
+
+## 6. Pruebas de regresión añadidas
+
+La prueba headless:
+1. Comprueba que la cápsula de la escena y la constante de altura miden 1,85 m.
+2. Sitúa dos bloques contiguos a 0,5 m del eje del personaje, fuera del radio físico de 0,34 m.
+3. Comprueba que el raycast selecciona el primer bloque desde la cámara.
+4. Simula una pulsación mantenida hasta romper el primero.
+5. Comprueba que el raycast avanza al segundo bloque sin cancelar el contacto.
+6. Simula otro intervalo de rotura y comprueba que el segundo también pasa a aire.
+7. Restaura ambos bloques y la transformación del jugador para no cambiar el mundo inicial.
+8. Comprueba por separado que el bloque que sostiene los pies sigue protegido y que construir bajo el jugador en el aire sigue funcionando.
+
+Marcadores:
+- `VOXEL_PLAYER_SCALE_1_85M: PASS`
+- `VOXEL_CLOSE_RANGE_BREAK: PASS`
+- `VOXEL_CONTINUOUS_BREAK_SEQUENCE: PASS`
+
+La CI Android debe exigir los mismos marcadores antes de publicar el APK. La validación automática no sustituye la prueba física: el director debe confirmar que puede picar los bloques pegados al personaje y continuar rompiendo bloques en su teléfono.

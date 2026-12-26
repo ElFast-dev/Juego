@@ -426,8 +426,9 @@ func _run_close_range_break_sequence_test(
 	terrain: Node3D, player: CharacterBody3D, surface: int
 ) -> bool:
 	var tool: Object = terrain.call("get_voxel_tool")
-	var first_position := Vector3i(2, surface + 4, 1)
-	var second_position := Vector3i(3, surface + 4, 1)
+	var test_voxel_y := mini(surface + 4, 15)
+	var first_position := Vector3i(2, test_voxel_y, 1)
+	var second_position := Vector3i(3, test_voxel_y, 1)
 	var original_first := int(tool.call("get_voxel", first_position))
 	var original_second := int(tool.call("get_voxel", second_position))
 	if original_first != 0 or original_second != 0:
@@ -446,7 +447,7 @@ func _run_close_range_break_sequence_test(
 	var screen_center := viewport_size * 0.5
 
 	# La primera cara está a 0,5 m del eje del personaje.
-	player.global_position = Vector3(1.5, float(surface + 2) + 0.4, 1.5)
+	player.global_position = Vector3(1.5, float(test_voxel_y) - 1.60, 1.5)
 	player.rotation.y = -PI * 0.5
 	player.get_node("Camera3D").rotation = Vector3.ZERO
 	tool.call("set_voxel", first_position, 1)
