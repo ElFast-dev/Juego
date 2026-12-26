@@ -441,15 +441,16 @@ func _run_close_range_break_sequence_test(
 		_fail("Las celdas de prueba de rotura cercana no están cargadas/editables.")
 		return false
 
-	var saved_transform := player.global_transform
-	var saved_camera_rotation := player.get_node("Camera3D").rotation
+	var saved_transform: Transform3D = player.global_transform
+	var test_camera: Camera3D = player.get_node("Camera3D") as Camera3D
+	var saved_camera_rotation: Vector3 = test_camera.rotation
 	var viewport_size := player.get_viewport().get_visible_rect().size
 	var screen_center := viewport_size * 0.5
 
 	# La primera cara está a 0,5 m del eje del personaje.
 	player.global_position = Vector3(1.5, float(test_voxel_y) - 1.60, 1.5)
 	player.rotation.y = -PI * 0.5
-	player.get_node("Camera3D").rotation = Vector3.ZERO
+	test_camera.rotation = Vector3.ZERO
 	tool.call("set_voxel", first_position, 1)
 	tool.call("set_voxel", second_position, 1)
 
@@ -457,7 +458,7 @@ func _run_close_range_break_sequence_test(
 		player.call("_voxel_overlaps_player_body", first_position)
 	)
 	var initial_hit: Object = player.call("_raycast_voxel_at_screen_position", screen_center)
-	var initial_target_ok := (
+	var initial_target_ok: bool = (
 		initial_hit != null
 		and initial_hit.get("position") == first_position
 	)
@@ -465,7 +466,7 @@ func _run_close_range_break_sequence_test(
 		tool.call("set_voxel", first_position, original_first)
 		tool.call("set_voxel", second_position, original_second)
 		player.global_transform = saved_transform
-		player.get_node("Camera3D").rotation = saved_camera_rotation
+		test_camera.rotation = saved_camera_rotation
 		_fail(
 			"La prueba de minería cercana no seleccionó el primer bloque. "
 			+ "Capsule overlap=" + str(near_capsule_overlap)
@@ -483,23 +484,23 @@ func _run_close_range_break_sequence_test(
 	# Dos pasos de 0,36 s rompen el primer bloque (el umbral es 0,7 s).
 	player.call("_update_block_interaction", 0.36)
 	player.call("_update_block_interaction", 0.36)
-	var first_block_broken := int(tool.call("get_voxel", first_position)) == 0
+	var first_block_broken: bool = int(tool.call("get_voxel", first_position)) == 0
 
 	# Sin levantar el dedo, el raycast debe avanzar al bloque contiguo.
 	var second_hit: Object = player.call("_raycast_voxel_at_screen_position", screen_center)
-	var advanced_to_second := (
+	var advanced_to_second: bool = (
 		second_hit != null
 		and second_hit.get("position") == second_position
 	)
 	player.call("_update_block_interaction", 0.36)
 	player.call("_update_block_interaction", 0.36)
-	var second_block_broken := int(tool.call("get_voxel", second_position)) == 0
+	var second_block_broken: bool = int(tool.call("get_voxel", second_position)) == 0
 
 	player.call("_cancel_block_interaction")
 	tool.call("set_voxel", first_position, original_first)
 	tool.call("set_voxel", second_position, original_second)
 	player.global_transform = saved_transform
-	player.get_node("Camera3D").rotation = saved_camera_rotation
+	test_camera.rotation = saved_camera_rotation
 
 	if not first_block_broken or not advanced_to_second or not second_block_broken:
 		_fail(
