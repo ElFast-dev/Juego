@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 1.4  
+> **Versión del documento:** 1.5  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -221,7 +221,7 @@ No se debe iniciar una implementación de juego basándose únicamente en esta p
 
 Estas cuestiones no deben resolverse por suposición:
 
-1. ¿Se mantiene Godot 4.8 como motor definitivo tras superar la prueba técnica de Voxel Tools GDExtension? La elección de producción queda pendiente del resultado de validación.
+1. ¿Apruebas la propuesta de adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción? La recomendación técnica ya está documentada, pero sigue pendiente de tu aprobación.
 2. ¿Qué acciones directas puede realizar el jugador además de dirigir la colonia?
 3. ¿Qué grado de autonomía deben tener los habitantes?
 4. ¿Qué reglas concretas debe tener el agua y qué fenómenos se simularán?
@@ -249,6 +249,10 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [TERMINADO] | La validación repetida completó CI Android x86_64 de 16 KB y la validación estática en runner ARM64; se publicó la APK vigente (artifact 17881182669, SHA-256 126a5ed9e8f2220e4135a30b6fb5b4cb435dcc14201f56c15b7cbc31a928f7b9). | GitHub Actions 51869723289. |
 | 2026-12-25 | [TERMINADO] | Se corrigió y verificó la ruta del checksum dentro del artefacto; `sha256sum -c` devuelve `OK` después de extraer el ZIP. | Commit 71f3fe5 / artifact 17881194864 de GitHub Actions 51870598047. |
 | 2026-12-25 | [TERMINADO] | Se publicó y verificó una nueva APK universal (171.130.374 bytes, SHA-256 `b0195f1ff2ad66b7050e2113a45df99382cebc47d413e41db8188ce8cc4d9b64`); sus comprobaciones estáticas y empaquetado Gradle pasaron. | GitHub Actions 51870598047, artifact 17881194864. |
+| 2026-12-25 | [TERMINADO] | Prueba de arranque ARM64 físico completada según reporte del director: instaló y abrió sin fallos reportados; observó la escena mínima con superficie blanca y fondo gris. | Reporte del director en el chat; escena `prototypes/voxel_android/tests/voxel_smoke.gd`. |
+| 2026-12-25 | [PROPUESTA] | Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción; rendimiento a escala aún pendiente de perfilado. | Recomendación técnica tras pruebas CI y teléfono ARM64 físico. |
+| 2026-12-25 | [TERMINADO] | Prueba de arranque ARM64 físico completada según reporte del director: instaló y abrió sin fallos reportados; observó la escena mínima con superficie blanca y fondo gris. | Reporte del director en el chat; escena `prototypes/voxel_android/tests/voxel_smoke.gd`. |
+| 2026-12-25 | [PROPUESTA] | Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción; rendimiento a escala aún pendiente de perfilado. | Recomendación técnica tras pruebas CI y teléfono ARM64 físico. |
 
 ---
 
@@ -293,8 +297,8 @@ La documentación de Voxel Tools advierte que GDExtension es una incorporación 
 **Límites que siguen vigentes**
 - Esta prueba no aprueba Godot como motor definitivo de producción.
 - No inicia la implementación del juego ni autoriza nuevas mecánicas.
-- No sustituye una prueba en un teléfono físico ARM64 ni una medición de rendimiento, temperatura o consumo de batería.
-- El emulador utilizado ejecuta Android x86_64. Las bibliotecas ARM64 se han inspeccionado estáticamente, pero todavía no se han ejecutado en hardware ARM64.
+- La prueba básica de instalación y arranque en un teléfono ARM64 físico se completó según el reporte del director. No sustituye las mediciones de rendimiento, temperatura, memoria o consumo de batería.
+- El emulador CI ejecuta Android x86_64. Además, el director instaló y abrió la APK en un teléfono ARM64 físico; el modelo y la versión de Android no quedaron registrados.
 
 Documentación: [prototypes/voxel_android/README.md](prototypes/voxel_android/README.md).
 Informe: [docs/RESULTADO_VALIDACION_GODOT_ANDROID.md](docs/RESULTADO_VALIDACION_GODOT_ANDROID.md).
@@ -334,8 +338,8 @@ Esta comparación confirma que la variante de empaquetado Gradle es válida para
 
 - **[TERMINADO]** Godot 4.8 + Voxel Tools GDExtension v1.7x funcionan en la prueba Android x86_64 de 16 KB cuando se exporta mediante Gradle con bibliotecas nativas sin comprimir.
 - **[APROBADO]** Mantener esa configuración como base técnica de la siguiente fase de validación.
-- **[IDEA]** Ejecutar la misma prueba en hardware Android ARM64 real antes de fijar requisitos de dispositivos o aprobar el motor para producción.
-- **[IDEA]** Medir rendimiento sostenido, uso de memoria y comportamiento térmico cuando se disponga de un dispositivo objetivo representativo.
+- **[TERMINADO]** El director instaló y abrió la APK en un teléfono Android ARM64 físico sin cierres ni fallos reportados. Observó una superficie blanca en la parte inferior y un fondo gris en la parte superior; esa apariencia es coherente con la escena mínima descrita en la sección 23.
+- **[IDEA]** Medir rendimiento sostenido, uso de memoria, temperatura y consumo de batería cuando se defina un dispositivo objetivo representativo.
 
 La validación no ha desarrollado controles, interfaz de producción, terreno del juego, colonos ni sistemas de gestión.
 
@@ -354,16 +358,21 @@ Estas incidencias no son fallos abiertos de la configuración Gradle validada.
 
 ## 20. Limitaciones y tareas técnicas pendientes
 
-**[IDEA] Validación en dispositivo ARM64**
-- Ejecutar el APK en un teléfono Android ARM64 representativo.
-- Confirmar que las bibliotecas nativas ARM64 cargan en un entorno real de 16 KB.
-- Medir memoria, rendimiento sostenido y temperatura durante una sesión prolongada.
+**[TERMINADO] Validación básica de runtime en teléfono ARM64**
+- El director confirmó que la APK se instaló y abrió en su teléfono físico ARM64.
+- No se reportaron cierres ni fallos de ejecución.
+- Se observó una zona blanca en la parte inferior y fondo gris en la parte superior, compatible con la escena de prueba sin texturas ni entorno visual personalizado.
+- No se informó el modelo del teléfono, la versión de Android ni el tamaño de página de memoria del dispositivo.
+
+**[IDEA] Evaluación de rendimiento en hardware físico**
+- Medir FPS, memoria, temperatura y consumo de batería durante sesiones prolongadas.
+- Repetir pruebas en más de una gama de dispositivos cuando se defina el objetivo mínimo.
 - Definir versión mínima de Android y gama objetivo del juego.
 
-No se debe afirmar que el rendimiento en un teléfono ARM64 está validado hasta ejecutar esa prueba. El emulador utilizado en CI es x86_64.
+La prueba física confirma el arranque ARM64 en el dispositivo del director; no demuestra todavía rendimiento sostenido ni compatibilidad con 16 KB en ese teléfono concreto. El emulador CI x86_64 sí confirmó `getconf PAGE_SIZE = 16384`.
 
-**[IDEA] Decisión final de motor**
-La elección de Godot 4.8 como motor definitivo sigue pendiente de la evaluación del director. El resultado de esta prueba elimina un riesgo importante de compatibilidad técnica, pero no decide por sí solo la arquitectura completa del mundo voxel, el rendimiento de simulación a escala ni el conjunto final de herramientas.
+**[PROPUESTA] Decisión de motor**
+Adoptar Godot 4.8 estable y Voxel Tools GDExtension v1.7x como base tecnológica de producción. La evidencia técnica cubre carga de la extensión, generación y edición voxel, exportación Android Gradle, bibliotecas ELF de 16 KB, emulador Android de 16 KB y arranque ARM64 físico. Sigue siendo necesario realizar perfilado de rendimiento con un prototipo autorizado antes de fijar objetivos de dispositivos. La aprobación final corresponde al director.
 
 ## 21. Registro de fuentes técnicas
 
@@ -384,7 +393,7 @@ La validación estática en un runner ARM64 nativo confirmó:
 - Voxel Tools GDExtension v1.7x se descarga con SHA-256 verificado.
 - Las bibliotecas Android ARM64 debug/release pasan la verificación ELF de 16 KB; sus segmentos `PT_LOAD` presentan `p_align=0x4000`.
 
-**Límite de esta prueba ARM64:** el job verifica arquitectura y alineación ELF; no ejecuta el APK dentro de Android. La ejecución ARM64 real sigue pendiente en el teléfono físico.
+**Límite de esta prueba ARM64:** el job CI verifica arquitectura y alineación ELF; no ejecuta el APK dentro de Android. La ejecución ARM64 física se completó aparte mediante el teléfono del director, según su reporte.
 
 **[TERMINADO]** El workflow publica un artefacto con el APK Gradle DEBUG, el archivo SHA-256 y las instrucciones de instalación, después de las comprobaciones ELF/ZIP estáticas y antes de iniciar el emulador. La acción `actions/upload-artifact` está fijada a v4.6.2 mediante SHA.
 
@@ -392,12 +401,7 @@ La validación estática en un runner ARM64 nativo confirmó:
 
 **[TERMINADO]** Se corrigió la generación del archivo `.sha256` en el commit [71f3fe5](https://github.com/ElFast-dev/Juego/commit/71f3fe566eba16be957db879fd3abd3d6726f56c), para guardar solo el nombre del APK. En el artefacto siguiente, extraído desde GitHub Actions, `sha256sum -c voxel-android-gradle-debug.apk.sha256` devuelve `OK`.
 
-**[EN DESARROLLO]** La ejecución [51870598047](https://github.com/ElFast-dev/Juego/actions/runs/51870598047) ya ha completado correctamente:
-- El job de validación estática ARM64 en runner `aarch64`.
-- La carga de Godot 4.8 y Voxel Tools y el test voxel en Linux headless.
-- La exportación Android, las verificaciones ELF y ZIP, la exportación Gradle sin compresión y la publicación del artefacto.
-
-El único paso de esa ejecución que aún estaba en curso al actualizar este documento era instalar y ejecutar la APK en el emulador Android API 36 con páginas de memoria de 16 KB. El artefacto ya está disponible y fue descargado y verificado independientemente.
+**[TERMINADO]** La ejecución [51870598047](https://github.com/ElFast-dev/Juego/actions/runs/51870598047) completó ambos jobs con resultado `success`, incluida la instalación y ejecución del APK en el emulador Android API 36 con páginas de memoria de 16 KB. El Logcat contiene `VOXEL_ANDROID_EMULATOR_TEST: PASS`. El job ARM64 confirmó el host `aarch64` y la alineación de las bibliotecas de Voxel Tools.
 
 **[TERMINADO]** El smoke test deja la escena abierta en Android después de validar la generación, lectura y modificación de un vóxel, mostrando el terreno. En Linux headless, la prueba termina automáticamente.
 
@@ -425,10 +429,13 @@ Fuentes:
 
 El ZIP descargado contiene el APK, su archivo `.sha256` y las instrucciones de instalación. La verificación `sha256sum -c voxel-android-gradle-debug.apk.sha256` se ejecutó después de extraerlo y devolvió `OK`.
 
-**[EN DESARROLLO]** La única validación funcional pendiente de esta fase es instalar y ejecutar la APK en un teléfono Android ARM64 físico, y confirmar que la aplicación abre y mantiene visible el terreno voxel. No se ha recibido todavía el resultado de esa prueba.
+**[TERMINADO] Validación física ARM64**
+El director informó que instaló y abrió la APK en su teléfono Android físico. La aplicación permaneció abierta sin fallos reportados. La pantalla mostró una superficie blanca en la parte inferior y un fondo gris en la parte superior. No se registraron el modelo del teléfono ni la versión de Android.
 
-**[EN DESARROLLO]** Al último chequeo, el smoke test del emulador Android API 36 de 16 KB en el workflow 51870598047 seguía en curso. La ejecución anterior 51869723289 ya superó ese mismo smoke test.
+La observación visual es coherente con el contenido actual del smoke test: `VoxelGeneratorFlat` genera un terreno plano con altura 0 y tipo sólido; la escena crea un `VoxelBlockyModelCube` sin asignarle un atlas de texturas ni un material visual personalizado. El proyecto no define un `WorldEnvironment`; Godot 4.8 usa por defecto `Color(0.3, 0.3, 0.3, 1)` como color de limpieza del fondo. Por tanto, el fondo gris es esperado y la superficie clara es compatible con la geometría de prueba sin texturizar. No hay evidencia actual de un fallo de renderizado.
+
+**[TERMINADO]** La ejecución [51870598047](https://github.com/ElFast-dev/Juego/actions/runs/51870598047) completó ambos jobs con `success`, incluido el smoke test del emulador x86_64 con páginas de 16 KB.
 
 La APK de las publicaciones anteriores (workflow 51869131034 / artifact 17881177388 y workflow 51869723289 / artifact 17881182669) queda como entrega histórica y no debe confundirse con la compilación vigente indicada arriba.
 
-**Límite de la decisión técnica:** incluso si la prueba física abre correctamente, esta validación solo confirmará el arranque y el smoke test voxel en ese dispositivo. La medición de rendimiento sostenido, memoria, temperatura y consumo de batería sigue siendo necesaria antes de cerrar una evaluación de producción. La elección definitiva del motor corresponde al director.
+**Recomendación técnica [PROPUESTA]:** la evidencia ya es suficiente para recomendar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica del videojuego. La integración carga, genera y edita vóxeles, supera CI Android/API 36 de 16 KB y arranca en hardware ARM64 físico. Esta recomendación no significa que el rendimiento del juego a escala esté demostrado: faltan perfiles de CPU/GPU, memoria, temperatura y batería en dispositivos objetivo. La elección definitiva sigue requiriendo tu aprobación explícita.
