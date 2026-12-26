@@ -247,7 +247,9 @@ func _run_mobile_controls_smoke_test() -> bool:
 	interaction_drag.screen_relative = Vector2(25.0, 0.0)
 	test_player.call("_handle_drag", interaction_drag)
 	var interaction_kept := bool(test_player.get("_interaction_active"))
-	var cursor_followed := test_player.get("_interaction_screen_position") == Vector2(525.0, 500.0)
+	var cursor_followed: bool = (
+		test_player.get("_interaction_screen_position") == Vector2(525.0, 500.0)
+	)
 	var camera_pointer_separate := int(test_player.get("_look_touch_id")) == 7
 
 	# Al levantar el dedo de cámara, no se reasigna la cámara al dedo que mina.
