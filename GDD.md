@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 1.1  
+> **Versión del documento:** 1.2  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -385,7 +385,7 @@ La primera ejecución de ese job, dentro de [workflow 51869037088](https://githu
 
 **[EN DESARROLLO]** Se añadió al workflow una publicación de artefacto con el APK Gradle de depuración, un archivo SHA-256 y las instrucciones de instalación. La retención será de 30 días. La publicación solo se ejecuta si la exportación, la verificación y el test del emulador han pasado. La acción está fijada a actions/upload-artifact v4.6.2 mediante SHA.
 
-La ejecución [51869037088](https://github.com/ElFast-dev/Juego/actions/runs/51869037088) está generando la primera publicación automática del APK. El siguiente workflow, que incluye el ajuste para mantener visible la escena en Android, será el APK destinado a la prueba manual.
+La APK destinada a la prueba manual ya fue publicada desde [workflow 51869131034](https://github.com/ElFast-dev/Juego/actions/runs/51869131034), que completó todos los jobs con resultado success. Artefacto GitHub: `voxel-android-test-apk` (ID 17881177388), retenido hasta el 25 de enero de 2027. El APK descargado en el chat tiene SHA-256 `a5aedc58719f7673ed4104ec759e9545b2133eb2f8e02d7ad42fd6efbf64710f` y tamaño 171.130.378 bytes.
 
 **[TERMINADO]** El smoke test deja de cerrar la aplicación automáticamente en Android. Después de validar la generación y edición de un vóxel, la escena permanece abierta mostrando el terreno generado. En Linux headless, la prueba sigue cerrándose automáticamente.
 
@@ -395,3 +395,32 @@ Fuentes:
 - GitHub — runners ARM64 públicos: https://github.blog/changelog/2025-08-07-arm64-hosted-runners-for-public-repositories-are-now-generally-available/
 - GitHub — runners estándar gratuitos para repositorios públicos: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
 - Android — Cuttlefish ARM64 con páginas de 16 KB: https://source.android.com/docs/core/architecture/16kb-page-size/getting-started-cf-arm64-pgagnostic
+
+
+## 23. APK entregada para validación en teléfono físico
+
+**[TERMINADO]** La ejecución [51869131034](https://github.com/ElFast-dev/Juego/actions/runs/51869131034) finalizó con `success` en los dos jobs:
+- Godot/Voxel Tools en Android API 36 con páginas de 16 KB.
+- Verificación nativa estática ARM64 en un runner `aarch64`.
+
+El log Android confirma:
+- `getconf PAGE_SIZE = 16384`.
+- Instalación ADB correcta (`Success`).
+- Inicialización de Vulkan (`VkInstance` y `VkDevice`).
+- `VOXEL_ANDROID_SMOKE_TEST: PASS`.
+- `VOXEL_ANDROID_EMULATOR_TEST: PASS`.
+
+**[TERMINADO] Entrega del APK**
+- Artefacto GitHub: `voxel-android-test-apk`.
+- Artifact ID: `17881177388`.
+- Retención: hasta el 25 de enero de 2027.
+- Archivo: `voxel-android-gradle-debug.apk`.
+- Tamaño: 171.130.378 bytes.
+- SHA-256: `a5aedc58719f7673ed4104ec759e9545b2133eb2f8e02d7ad42fd6efbf64710f`.
+- Incluye `arm64-v8a` y `x86_64`.
+- Es una compilación DEBUG, no una publicación final.
+
+**[EN DESARROLLO]** El único test funcional pendiente de esta fase es la instalación y ejecución en el teléfono Android ARM64 físico del director. Se debe confirmar que abre y mantiene visible el terreno voxel. La APK que se adjunta en el chat coincide con el SHA-256 anterior.
+
+El flujo CI se ajustó además para que futuras ejecuciones publiquen el APK justo después de las verificaciones estáticas, sin tener que esperar al emulador.
+
