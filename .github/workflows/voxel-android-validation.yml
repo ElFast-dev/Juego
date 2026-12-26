@@ -4,11 +4,19 @@ on:
   push:
     paths:
       - ".github/workflows/voxel-android-validation.yml"
-      - "prototypes/voxel_android/**"
+      - "prototypes/voxel_android/project.godot"
+      - "prototypes/voxel_android/export_presets.cfg"
+      - "prototypes/voxel_android/scenes/**"
+      - "prototypes/voxel_android/tests/**"
+      - "prototypes/voxel_android/scripts/**"
   pull_request:
     paths:
       - ".github/workflows/voxel-android-validation.yml"
-      - "prototypes/voxel_android/**"
+      - "prototypes/voxel_android/project.godot"
+      - "prototypes/voxel_android/export_presets.cfg"
+      - "prototypes/voxel_android/scenes/**"
+      - "prototypes/voxel_android/tests/**"
+      - "prototypes/voxel_android/scripts/**"
   workflow_dispatch:
 
 permissions:
