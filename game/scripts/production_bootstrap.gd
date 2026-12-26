@@ -191,8 +191,11 @@ func _run_mobile_controls_smoke_test() -> bool:
 	var joystick_center_test := bool(
 		hud.call("is_joystick_position", Vector2(190.0, 800.0))
 	)
-	var joystick_drag_area_test := bool(
-		hud.call("is_joystick_position", Vector2(430.0, 930.0))
+	var joystick_edge_test := bool(
+		hud.call("is_joystick_position", Vector2(270.0, 820.0))
+	)
+	var adjacent_world_area_test := not bool(
+		hud.call("is_joystick_position", Vector2(350.0, 800.0))
 	)
 	var free_screen_test := (
 		not bool(hud.call("is_jump_button_position", Vector2(500.0, 500.0)))
@@ -201,7 +204,8 @@ func _run_mobile_controls_smoke_test() -> bool:
 	if (
 		not jump_hit_test
 		or not joystick_center_test
-		or not joystick_drag_area_test
+		or not joystick_edge_test
+		or not adjacent_world_area_test
 		or not free_screen_test
 	):
 		hud.free()

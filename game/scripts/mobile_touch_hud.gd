@@ -26,9 +26,10 @@ func _joystick_radius() -> float:
 func is_joystick_position(position: Vector2) -> bool:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return false
-	# Toda la zona inferior izquierda de movimiento queda reservada al joystick.
-	# Así un toque fuera del círculo dibujado no se convierte en rotura/colocación.
-	return position.x < size.x * 0.46 and position.y > size.y * 0.45
+	# Reservar solo el área circular real del joystick y un margen ergonómico.
+	# El resto de la pantalla permanece disponible para tocar bloques incluso
+	# mientras otro dedo mantiene el joystick.
+	return position.distance_to(_joystick_center()) <= _joystick_radius() * 1.55
 
 
 func _jump_button_center() -> Vector2:
