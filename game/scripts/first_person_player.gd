@@ -18,7 +18,6 @@ const INVALID_VOXEL_POSITION := Vector3i(2147483647, 2147483647, 2147483647)
 const TOUCH_TAP_MAX_MOVEMENT := 18.0
 const PLAYER_HEIGHT_METERS := 1.85
 const PLAYER_CAPSULE_RADIUS_METERS := 0.34
-const PLAYER_SUPPORT_PROTECTION_DEPTH := 0.18
 
 @onready var _camera: Camera3D = $Camera3D
 var _touch_hud: Control
@@ -199,7 +198,18 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 func _should_convert_interaction_drag_to_camera(
 	travelled_pixels: float, camera_touch_already_active: bool
 ) -> bool:
-	return travelled_pixels > TOUCH_TAP_MAX_MOVEMENT and not camera_touch_already_active
+	# Un gesto rápido puede seguir girando la cámara. Cuando el contacto
+	# supera el umbral de toque breve, el dedo queda dedicado a minar y el
+	# rayo sigue su posición para permitir pasar a bloques contiguos.
+	var interaction_has_become_a_mining_gesture := (
+		_interaction_press_elapsed > PLACE_TAP_MAX_SECONDS
+		or _did_break_during_interaction
+	)
+	return (
+		travelled_pixels > TOUCH_TAP_MAX_MOVEMENT
+		and not camera_touch_already_active
+		and not interaction_has_become_a_mining_gesture
+	)
 
 
 func _handle_drag(event: InputEventScreenDrag) -> void:
@@ -417,31 +427,13 @@ func _voxel_overlaps_player_body(position: Vector3i) -> bool:
 	return distance_squared < radius_squared - 0.00001
 
 
-func _voxel_is_player_support(position: Vector3i) -> bool:
-	if not is_instance_valid(_voxel_terrain):
-		return false
-
-	# Protege solo el vóxel que sostiene la base del jugador.
-	var voxel_bounds := _get_voxel_world_bounds(position)
-	var support_gap := global_position.y - voxel_bounds.end.y
-	if support_gap < -0.02 or support_gap > PLAYER_SUPPORT_PROTECTION_DEPTH:
-		return false
-
-	var closest_x := clampf(global_position.x, voxel_bounds.position.x, voxel_bounds.end.x)
-	var closest_z := clampf(global_position.z, voxel_bounds.position.z, voxel_bounds.end.z)
-	var distance_x := global_position.x - closest_x
-	var distance_z := global_position.z - closest_z
-	return (
-		distance_x * distance_x + distance_z * distance_z
-		<= PLAYER_CAPSULE_RADIUS_METERS * PLAYER_CAPSULE_RADIUS_METERS
-	)
-
 
 func try_break_voxel_at(position: Vector3i) -> bool:
 	if not _is_voxel_editable(position):
 		return false
-	# No se puede romper un vóxel que atraviesa la cápsula ni el que sostiene los pies.
-	if _voxel_overlaps_player_body(position) or _voxel_is_player_support(position):
+	# Solo se protege la cápsula real. El bloque del suelo bajo los pies
+	# puede romperse; el personaje caerá cuando desaparezca su apoyo.
+	if _voxel_overlaps_player_body(position):
 		return false
 	var current_id := int(_voxel_tool.call("get_voxel", position))
 	if current_id == AIR_BLOCK_ID:

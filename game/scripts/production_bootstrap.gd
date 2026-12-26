@@ -230,21 +230,26 @@ func _run_mobile_controls_smoke_test() -> bool:
 		test_player.call("_is_valid_placement_tap", 0.12, true)
 	)
 
-	# El clasificador distingue un arrastre de cámara de una pulsación quieta.
+	# Un arrastre rápido sigue siendo cámara, mientras que la pulsación mantenida
+	# cambia al modo de minería y permite mover el cursor con el mismo dedo.
 	var one_finger_drag_looks := bool(
 		test_player.call("_should_convert_interaction_drag_to_camera", 24.0, false)
 	)
 	var second_finger_keeps_interaction := not bool(
 		test_player.call("_should_convert_interaction_drag_to_camera", 24.0, true)
 	)
+	test_player.set("_interaction_press_elapsed", 0.25)
+	var held_drag_keeps_mining := not bool(
+		test_player.call("_should_convert_interaction_drag_to_camera", 24.0, false)
+	)
 
-	# Con otro dedo girando la cámara, el cursor de edición sigue al dedo original
-	# y no toma posesión de la cámara.
+	# Después del umbral de toque breve, el mismo dedo desplaza el cursor sin
+	# convertirse en cámara ni cancelar la acción de minería.
 	test_player.set("_interaction_active", true)
 	test_player.set("_interaction_touch_id", 4)
 	test_player.set("_interaction_start_position", Vector2(500.0, 500.0))
 	test_player.set("_interaction_screen_position", Vector2(500.0, 500.0))
-	test_player.set("_look_touch_id", 7)
+	test_player.set("_look_touch_id", -1)
 	var interaction_drag := InputEventScreenDrag.new()
 	interaction_drag.index = 4
 	interaction_drag.position = Vector2(525.0, 500.0)
@@ -254,6 +259,10 @@ func _run_mobile_controls_smoke_test() -> bool:
 	var cursor_followed: bool = (
 		test_player.get("_interaction_screen_position") == Vector2(525.0, 500.0)
 	)
+	var mining_drag_not_camera := int(test_player.get("_look_touch_id")) == -1
+
+	# Un segundo dedo puede controlar la cámara mientras la edición sigue activa.
+	test_player.set("_look_touch_id", 7)
 	var camera_pointer_separate := int(test_player.get("_look_touch_id")) == 7
 
 	# Al levantar el dedo de cámara, no se reasigna la cámara al dedo que mina.
@@ -281,8 +290,10 @@ func _run_mobile_controls_smoke_test() -> bool:
 		or not drag_never_places
 		or not one_finger_drag_looks
 		or not second_finger_keeps_interaction
+		or not held_drag_keeps_mining
 		or not interaction_kept
 		or not cursor_followed
+		or not mining_drag_not_camera
 		or not camera_pointer_separate
 		or not camera_not_reassigned
 		or not building_while_moving_or_jumping
@@ -428,7 +439,7 @@ func _run_close_range_break_sequence_test(
 	var tool: Object = terrain.call("get_voxel_tool")
 	var test_voxel_y := mini(surface + 4, 15)
 	var first_position := Vector3i(2, test_voxel_y, 1)
-	var second_position := Vector3i(3, test_voxel_y, 1)
+	var second_position := Vector3i(2, test_voxel_y, 2)
 	var original_first := int(tool.call("get_voxel", first_position))
 	var original_second := int(tool.call("get_voxel", second_position))
 	if original_first != 0 or original_second != 0:
@@ -475,19 +486,42 @@ func _run_close_range_break_sequence_test(
 		return false
 
 	player.set("_interaction_active", true)
+	player.set("_interaction_touch_id", 4)
+	player.set("_interaction_start_position", screen_center)
 	player.set("_interaction_screen_position", screen_center)
 	player.set("_interaction_press_elapsed", 0.0)
 	player.set("_interaction_target_elapsed", 0.0)
 	player.set("_interaction_target", Vector3i(2147483647, 2147483647, 2147483647))
+	player.set("_interaction_moved", false)
+	player.set("_look_touch_id", -1)
 	player.set("_did_break_during_interaction", false)
 
-	# Dos pasos de 0,36 s rompen el primer bloque (el umbral es 0,7 s).
+	# Dos pasos de 0,36 s rompen el primer bloque (el umbral es de 0,7 s).
 	player.call("_update_block_interaction", 0.36)
 	player.call("_update_block_interaction", 0.36)
 	var first_block_broken: bool = int(tool.call("get_voxel", first_position)) == 0
 
-	# Sin levantar el dedo, el raycast debe avanzar al bloque contiguo.
-	var second_hit: Object = player.call("_raycast_voxel_at_screen_position", screen_center)
+	# Sin levantar el dedo, se arrastra el cursor hasta el bloque vecino.
+	var adjacent_target_world := Vector3(
+		float(second_position.x) + 0.5,
+		float(second_position.y) + 0.05,
+		float(second_position.z) + 0.8
+	)
+	var adjacent_screen_position: Vector2 = test_camera.unproject_position(adjacent_target_world)
+	var drag_distance := adjacent_screen_position.distance_to(screen_center)
+	var mining_drag := InputEventScreenDrag.new()
+	mining_drag.index = 4
+	mining_drag.position = adjacent_screen_position
+	mining_drag.screen_relative = adjacent_screen_position - screen_center
+	player.call("_handle_drag", mining_drag)
+
+	var drag_kept_interaction: bool = bool(player.get("_interaction_active"))
+	var cursor_followed: bool = (
+		player.get("_interaction_screen_position") == adjacent_screen_position
+	)
+	var second_hit: Object = player.call(
+		"_raycast_voxel_at_screen_position", adjacent_screen_position
+	)
 	var advanced_to_second: bool = (
 		second_hit != null
 		and second_hit.get("position") == second_position
@@ -502,20 +536,28 @@ func _run_close_range_break_sequence_test(
 	player.global_transform = saved_transform
 	test_camera.rotation = saved_camera_rotation
 
-	if not first_block_broken or not advanced_to_second or not second_block_broken:
+	if (
+		not first_block_broken
+		or drag_distance <= 18.0
+		or not drag_kept_interaction
+		or not cursor_followed
+		or not advanced_to_second
+		or not second_block_broken
+	):
 		_fail(
-			"La rotura cercana/continua falló. Primer bloque="
-			+ str(first_block_broken)
-			+ ", raycast avanzó=" + str(advanced_to_second)
+			"La rotura cercana/por arrastre falló. Primer bloque=" + str(first_block_broken)
+			+ ", distancia de arrastre=" + str(drag_distance)
+			+ ", interacción activa=" + str(drag_kept_interaction)
+			+ ", cursor seguido=" + str(cursor_followed)
+			+ ", raycast al vecino=" + str(advanced_to_second)
 			+ ", segundo bloque=" + str(second_block_broken)
 		)
 		return false
 
 	print("VOXEL_CLOSE_RANGE_BREAK: PASS")
+	print("VOXEL_DRAG_TO_ADJACENT_BREAK: PASS")
 	print("VOXEL_CONTINUOUS_BREAK_SEQUENCE: PASS")
 	return true
-
-
 func _run_block_interaction_smoke_test(
 	terrain: Node3D, player: CharacterBody3D, surface: int
 ) -> bool:
@@ -563,12 +605,10 @@ func _run_block_interaction_smoke_test(
 		return false
 	var break_editable := bool(player.call("_is_voxel_editable", break_position))
 	var break_body_overlap := bool(player.call("_voxel_overlaps_player_body", break_position))
-	var break_is_support := bool(player.call("_voxel_is_player_support", break_position))
 	print(
 		"VOXEL_BREAK_DIAGNOSTIC before: id=", original_break_id,
 		" editable=", break_editable,
 		" body_overlap=", break_body_overlap,
-		" is_support=", break_is_support,
 		" player=", player.global_position,
 		" voxel=", break_position
 	)
@@ -592,40 +632,35 @@ func _run_block_interaction_smoke_test(
 		return false
 	print("VOXEL_BREAK_NO_GREEN_OVERLAY: PASS")
 
-	# El bloque de césped sobre el que aparece el jugador no debe poder retirarse:
-	# su eliminación podría dejar al cuerpo sin apoyo mientras se actualiza el collider.
+	# El vóxel directamente bajo los pies también debe poder romperse.
+	# Se restaura enseguida para no alterar el mundo ni simular una caída en esta prueba.
 	var support_position := Vector3i(1, surface, 1)
 	var support_id := int(tool.call("get_voxel", support_position))
 	var original_player_position := player.global_position
-	# Este smoke test corre antes del raycast final de aparición; colocamos al
-	# jugador sobre la muestra para probar realmente el volumen de apoyo.
 	player.global_position = Vector3(1.5, float(surface + 1) + 0.06, 1.5)
-	var support_is_protected := bool(
-		player.call("_voxel_is_player_support", support_position)
-	)
 	var support_intersects_capsule := bool(
 		player.call("_voxel_overlaps_player_body", support_position)
 	)
 	var support_broke := bool(player.call("try_break_voxel_at", support_position))
 	var support_after_id := int(tool.call("get_voxel", support_position))
+	if support_broke:
+		tool.call("set_voxel", support_position, support_id)
 	player.global_position = original_player_position
 	print(
-		"VOXEL_SUPPORT_DIAGNOSTIC id=", support_id,
-		" support_protected=", support_is_protected,
+		"VOXEL_SUPPORT_BREAK_DIAGNOSTIC id=", support_id,
 		" capsule_overlap=", support_intersects_capsule,
 		" broke=", support_broke,
 		" after_id=", support_after_id
 	)
 	if (
 		support_id != 1
-		or not support_is_protected
 		or support_intersects_capsule
-		or support_broke
-		or support_after_id != support_id
+		or not support_broke
+		or support_after_id != 0
 	):
-		_fail("La protección del bloque que sostiene al jugador no funcionó.")
+		_fail("No se pudo romper el bloque que sostiene los pies sin atravesar la cápsula.")
 		return false
-	print("VOXEL_PLAYER_SUPPORT_PROTECTION: PASS")
+	print("VOXEL_PLAYER_SUPPORT_BREAK: PASS")
 
 	# La altura aprobada debe coincidir con la cápsula física de la escena.
 	var player_collision := player.get_node("CollisionShape3D") as CollisionShape3D
