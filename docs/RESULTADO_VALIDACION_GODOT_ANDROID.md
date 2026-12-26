@@ -78,7 +78,7 @@ La repetición 51867408578 instaló explícitamente NDK 29.0.14206865 y CMake 3.
 - El emulador de CI utiliza ABI x86_64. Además, el director informó que la APK se instaló y abrió en un teléfono Android ARM64 físico sin fallos reportados; no se registraron el modelo ni la versión Android.
 - No se han medido FPS, consumo de memoria, temperatura, batería ni estabilidad prolongada en un dispositivo real.
 - No se ha definido el rango mínimo de dispositivos Android del producto.
-- Esta validación no aprueba todavía Godot 4.8 como motor definitivo de producción.
+- La adopción de Godot 4.8 como motor de producción y Voxel Tools GDExtension v1.7x como tecnología voxel fue aprobada expresamente por el director después de la prueba física.
 - No se ha iniciado desarrollo de mecánicas del juego.
 
 ## Conclusión
@@ -87,7 +87,7 @@ La repetición 51867408578 instaló explícitamente NDK 29.0.14206865 y CMake 3.
 
 **[TERMINADO]** La prueba básica de runtime ARM64 físico se completó según el reporte del director: la APK se instaló y abrió sin fallos reportados. La superficie blanca inferior y el fondo gris superior son coherentes con la escena plana sin texturas ni entorno personalizado.
 
-**Pendiente antes de cerrar la evaluación de producción:** medir rendimiento sostenido, memoria, temperatura y consumo de batería en dispositivos objetivo. La decisión final del motor sigue correspondiendo al director.
+**Pendiente para evaluar el rendimiento de producción:** medir rendimiento sostenido, memoria, temperatura y consumo de batería en dispositivos objetivo. La selección tecnológica ya está aprobada; los resultados de rendimiento no deben presumirse y podrán motivar propuestas de ajuste que deberán presentarse al director.
 
 ## Fuentes técnicas
 
