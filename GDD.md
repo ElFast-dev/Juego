@@ -245,7 +245,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [APROBADO] | El director conserva la autoridad final sobre diseño y alcance. | Instrucciones del director. |
 | 2026-12-25 | [TERMINADO] | Creación de los documentos iniciales `AGENTS.md` y `GDD.md`. | Configuración documental del repositorio. |
 | 2026-12-25 | [TERMINADO] | La prueba técnica Godot 4.8 + Voxel Tools GDExtension v1.7x pasó en emulador Android API 36 con páginas de 16 KB mediante exportación Gradle sin compresión de bibliotecas nativas. | GitHub Actions 51867158308. |
-| 2026-12-26 | [TERMINADO] | La prueba se repitió con NDK 29.0.14206865 y CMake 3.22.1 instalados explícitamente; exportación Gradle, instalación y ejecución en emulador 16 KB volvieron a pasar. | GitHub Actions 51867408578. |
+| 2026-12-25 | [TERMINADO] | La prueba se repitió con NDK 29.0.14206865 y CMake 3.22.1 instalados explícitamente; exportación Gradle, instalación y ejecución en emulador 16 KB volvieron a pasar. | GitHub Actions 51867408578. |
 
 ---
 
