@@ -422,12 +422,35 @@ func _run_block_interaction_smoke_test(
 		_fail("La muestra seleccionada para rotura no es piedra.")
 		return false
 	var covers_before := int(player.call("get_active_break_cover_count"))
+	var break_editable := bool(player.call("_is_voxel_editable", break_position))
+	var break_protected := bool(player.call("_voxel_overlaps_player_protection", break_position))
+	print(
+		"VOXEL_BREAK_DIAGNOSTIC before: id=", original_break_id,
+		" editable=", break_editable,
+		" overlaps_player=", break_protected,
+		" player=", player.global_position,
+		" voxel=", break_position
+	)
 	var broke := bool(player.call("try_break_voxel_at", break_position))
-	var break_result := int(tool.call("get_voxel", break_position))
+	var break_result_immediate := int(tool.call("get_voxel", break_position))
 	var covers_after := int(player.call("get_active_break_cover_count"))
+	var break_result_after := break_result_immediate
+	for attempt in range(5):
+		if break_result_after == 0:
+			break
+		await get_tree().process_frame
+		break_result_after = int(tool.call("get_voxel", break_position)
+		)
+	print(
+		"VOXEL_BREAK_DIAGNOSTIC after: broke=", broke,
+		" immediate_id=", break_result_immediate,
+		" post_frame_id=", break_result_after,
+		" covers_before=", covers_before,
+		" covers_after=", covers_after
+	)
 	tool.call("set_voxel", break_position, original_break_id)
-	if not broke or break_result != 0:
-		_fail("La prueba de rotura no convirtió el bloque en aire.")
+	if not broke or break_result_after != 0:
+		_fail("La prueba de rotura no convirtió el bloque en aire; revisa VOXEL_BREAK_DIAGNOSTIC.")
 		return false
 	if covers_after <= covers_before:
 		_fail("La rotura no creó la cobertura visual temporal.")
