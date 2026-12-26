@@ -42,7 +42,8 @@ while [ "$attempt" -lt 60 ]; do
         && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_MOBILE_CONTROLS: PASS" \
         && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_INPUT_GESTURE_REGRESSIONS: PASS" \
         && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_BLOCK_INTERACTION: PASS" \
-        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_BREAK_VISUAL_COVER: PASS" \
+        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_BREAK_NO_GREEN_OVERLAY: PASS" \
+        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PLACE_UNDER_AIRBORNE_PLAYER: PASS" \
         && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PLAYER_SUPPORT_PROTECTION: PASS" \
         && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_EDITED_TERRAIN_MESHES: PASS"; then
         echo "VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS"
