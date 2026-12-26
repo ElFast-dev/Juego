@@ -56,3 +56,20 @@ La escena comprueba las clases de Voxel Tools, crea el terreno, espera a que se 
 - Godot InputEventScreenDrag: https://docs.godotengine.org/en/stable/classes/class_inputeventscreendrag.html
 - Godot 4.8 renderers: https://docs.godotengine.org/en/4.8/tutorials/rendering/renderers.html
 - Godot 4.8 system requirements: https://docs.godotengine.org/en/4.8/about/system_requirements.html
+
+
+## 10. Corrección de aparición bajo el terreno
+
+En la primera build física de exploración se observó que el jugador podía quedar bajo la superficie. La secuencia de arranque anterior añadía el `CharacterBody3D` con gravedad activa antes de insertar los bloques en `VoxelTerrain`. Mientras se procesaban mallas y colisiones, el cuerpo podía caer sin encontrar suelo.
+
+La documentación de Voxel Tools indica que las colisiones se construyen junto con la malla y que `is_area_meshed()` solo informa del estado del procesamiento de malla; no garantiza por sí solo que una consulta física encuentre suelo en el punto de aparición.
+
+**Corrección técnica aplicada:**
+1. Desactivar `_physics_process` del jugador antes de añadirlo a la escena y mantener su velocidad en cero.
+2. Generar e insertar los 18 bloques y esperar a que el área inicial esté procesada.
+3. Verificar césped, tierra y piedra mediante lectura de VoxelTool.
+4. Ejecutar raycasts verticales en el punto de aparición, excluyendo el RID del propio jugador y filtrando la capa de colisión del terreno.
+5. Solo cuando el raycast encuentra la superficie, colocar la base de la cápsula 0,06 unidades por encima del contacto, poner la velocidad a cero y reactivar el movimiento/gravedad.
+6. Fallar la prueba de CI si no aparece una colisión real bajo el jugador.
+
+El log debe contener `VOXEL_PLAYER_SPAWN_COLLISION: PASS`. El smoke test Android también exige este marcador, para no aceptar una build que simplemente arranque pero deje al jugador sin suelo.

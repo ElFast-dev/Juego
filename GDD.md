@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** preproducción; prototipo de exploración Android en desarrollo.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 2.3  
+> **Versión del documento:** 2.4  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -256,6 +256,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [TERMINADO] | La APK DEBUG de producción se instaló y abrió correctamente en el teléfono Android físico del director; la escena gris corresponde a la estructura vacía y no a un fallo de arranque. | Confirmación del director en el chat, artifact 17882783474. |
 | 2026-12-25 | [APROBADO] | Primer prototipo Android de exploración: mundo voxel procedural visible, primera persona, joystick virtual izquierdo y mirada por arrastre derecho; sin sistemas de colonia ni gestión. | Aprobación explícita del director en el chat. |
 | 2026-12-25 | [TERMINADO] | Prototipo de exploración compilado y validado en CI: 18 bloques voxel, capas verificadas, APK Gradle, ELF/ZIP de 16 KB y arranque en emulador Android API 36. La prueba física de esta build queda pendiente. | GitHub Actions 51880762651; artifact 17885573814; SHA-256 de APK `49e19df1f7650eb2af5495e1eedd227f725906582dd8a90ea3657347b4fa0d33`. |
+| 2026-12-25 | [EN DESARROLLO] | Incidencia reportada: aparición bajo el terreno. Se desactiva la gravedad hasta detectar con raycast la colisión real en la superficie y se añade un criterio obligatorio a CI/emulador. | Reporte del director tras probar la APK de exploración. |
 
 
 ## 25. Prototipo de exploración en primera persona para Android
@@ -272,6 +273,7 @@ Estas cuestiones no deben resolverse por suposición:
 - `VoxelTerrain`, `VoxelMesherBlocky` y `VoxelBlockyLibrary` con aire, césped, tierra y piedra.
 - Constructor `RefCounted` con FastNoiseLite y semilla fija; crea `VoxelBuffer` de 16³ con IDs de césped, tierra y piedra, y los entrega a `VoxelTerrain.try_set_block_data()` dentro del área del visor. El mapa inicial es un parche finito de 48×48×32 vóxeles.
 - `VoxelViewer` unido a la cámara y generación de colisiones en chunks cercanos.
+- El jugador permanece inmóvil y sin gravedad durante la carga inicial. Un raycast físico debe detectar el suelo bajo la aparición; solo entonces se ajusta la altura de la cápsula y se habilita el movimiento.
 - `CharacterBody3D`, cápsula de colisión y `Camera3D`.
 - HUD táctil vectorial, sin texturas ni dependencia adicional.
 - Renderizador Mobile configurado solo para evaluar este prototipo Android; no constituye una selección definitiva.
@@ -279,8 +281,9 @@ Estas cuestiones no deben resolverse por suposición:
 **Criterios de validación**
 - Carga de Voxel Tools y creación de los recursos del terreno y jugador.
 - Procesado del área inicial.
+- Raycast vertical desde el punto de aparición que confirma una colisión de terreno real antes de activar la física del jugador.
 - Lecturas de muestra que confirman los IDs de césped, tierra y piedra.
-- Arranque headless satisfactorio en CI y escena abierta en Android.
+- Arranque headless satisfactorio en CI, marcador `VOXEL_PLAYER_SPAWN_COLLISION: PASS` y escena abierta en Android.
 - Exportación Gradle y verificaciones ELF/ZIP y páginas de 16 KB.
 
 **Fuera de alcance:** colonos, edificios, economía, recursos, agua, construcción, excavación, guardado, inventario, progresión y objetivos. El tamaño final del mundo, renderizador definitivo, versión mínima de Android y objetivos de rendimiento siguen pendientes. Los parámetros de relieve y controles son iniciales y provisionales.
@@ -295,6 +298,9 @@ Investigación: [docs/INVESTIGACION_PROTOTIPO_EXPLORACION_ANDROID.md](docs/INVES
 - Artefacto GitHub Actions: `juego-android-exploration-debug`, ID `17885573814`, retenido hasta el **25 de enero de 2027**.
 - APK: `juego-android-exploration-debug.apk`, tamaño **171.141.763 bytes**, SHA-256 `49e19df1f7650eb2af5495e1eedd227f725906582dd8a90ea3657347b4fa0d33`.
 - La verificación local posterior a descargar el artefacto devolvió `sha256sum -c: OK` y `unzip -t: No errors detected`.
+
+**[EN DESARROLLO] Corrección del punto de aparición**
+El director reportó que la primera build de exploración mostraba el terreno por encima de la cámara, como si el jugador hubiera aparecido debajo del mapa. La causa técnica más probable es la gravedad activa durante la generación inicial de las colisiones. Se añadió bloqueo temporal de física y detección explícita de la superficie con raycast; la nueva CI debe confirmar la corrección antes de declarar esta incidencia terminada.
 
 **[IDEA] Validación física pendiente**
 La siguiente comprobación es instalar esta nueva build en el teléfono del director y probar movimiento, giro de cámara, colisiones y estabilidad visual. La prueba de emulador y la instalación de la APK anterior de estructura vacía no sustituyen esta validación física. Todavía no se han medido FPS, memoria, temperatura ni consumo.

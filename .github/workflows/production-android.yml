@@ -64,6 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           timeout 90s "$GODOT_BIN" --headless --path "$PROJECT_PATH" --verbose 2>&1 | tee "$RUNNER_TEMP/exploration-prototype.log"
+          grep -F "VOXEL_PLAYER_SPAWN_COLLISION: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           grep -F "VOXEL_EXPLORATION_PROTOTYPE: PASS" "$RUNNER_TEMP/exploration-prototype.log"
 
       - name: Descargar plantillas oficiales de Android Godot 4.8

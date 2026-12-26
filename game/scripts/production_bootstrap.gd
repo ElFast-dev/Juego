@@ -57,6 +57,9 @@ func _initialize_prototype() -> void:
 
 	var surface := int(builder.call("get_surface_height", 1, 1))
 	player.position = Vector3(1.5, float(surface + 1) + 0.04, 1.5)
+	# La gravedad no se activa hasta confirmar una colisión real del terreno.
+	player.velocity = Vector3.ZERO
+	player.set_physics_process(false)
 	add_child(player)
 
 	# try_set_block_data solo acepta bloques dentro del área de un VoxelViewer activo.
@@ -65,7 +68,7 @@ func _initialize_prototype() -> void:
 
 	if not _populate_world(terrain, builder):
 		return
-	await _validate_terrain(terrain, builder)
+	await _validate_terrain(terrain, builder, player)
 
 
 func _create_terrain() -> Node3D:
@@ -162,7 +165,7 @@ func _create_environment() -> void:
 	add_child(sun)
 
 
-func _validate_terrain(terrain: Node3D, builder: Object) -> void:
+func _validate_terrain(terrain: Node3D, builder: Object, player: CharacterBody3D) -> void:
 	var area := AABB(Vector3(0, -16, 0), Vector3(16, 32, 16))
 	var meshed := false
 	for attempt in range(120):
@@ -191,6 +194,41 @@ func _validate_terrain(terrain: Node3D, builder: Object) -> void:
 			% [grass_id, dirt_id, stone_id]
 		)
 		return
+
+	# is_area_meshed() confirma el procesado de malla, pero la aparición requiere
+	# comprobar por separado que la colisión ya está registrada en el mundo físico.
+	var spawn_collision: Dictionary = {}
+	var spawn_origin_x := player.global_position.x
+	var spawn_origin_z := player.global_position.z
+	var ray_start := Vector3(spawn_origin_x, float(surface + 8), spawn_origin_z)
+	var ray_end := Vector3(spawn_origin_x, float(surface - 8), spawn_origin_z)
+	var ray_query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
+	ray_query.collision_mask = int(terrain.get("collision_layer"))
+	ray_query.exclude = [player.get_rid()]
+
+	for attempt in range(120):
+		await get_tree().physics_frame
+		spawn_collision = get_world_3d().direct_space_state.intersect_ray(ray_query)
+		if not spawn_collision.is_empty():
+			break
+		await get_tree().create_timer(0.1).timeout
+
+	if spawn_collision.is_empty():
+		_fail("No se detectó la colisión del terreno bajo el punto de aparición.")
+		return
+
+	var ground_height := float(spawn_collision.position.y)
+	player.global_position = Vector3(
+		spawn_origin_x,
+		ground_height + 0.06,
+		spawn_origin_z
+	)
+	player.velocity = Vector3.ZERO
+	await get_tree().physics_frame
+	player.set_physics_process(true)
+
+	print("VOXEL_PLAYER_SPAWN_COLLISION: PASS")
+	print("Jugador colocado sobre la colisión real del terreno en Y=", ground_height)
 
 	print("VOXEL_EXPLORATION_PROTOTYPE: PASS")
 	print("Terreno procedural finito, tres materiales y primera persona inicializados.")

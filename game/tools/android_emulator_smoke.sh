@@ -37,7 +37,8 @@ attempt=0
 while [ "$attempt" -lt 30 ]; do
     LOGS="$(adb logcat -d 2>/dev/null || true)"
 
-    if printf '%s\n' "$LOGS" | grep -Fq "VOXEL_EXPLORATION_PROTOTYPE: PASS"; then
+    if printf '%s\n' "$LOGS" | grep -Fq "VOXEL_EXPLORATION_PROTOTYPE: PASS" \
+        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PLAYER_SPAWN_COLLISION: PASS"; then
         echo "VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS"
         exit 0
     fi

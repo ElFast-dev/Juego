@@ -19,6 +19,7 @@ El proyecto principal está en este directorio y permanece separado de `prototyp
 - `VoxelMesherBlocky` y biblioteca de modelos con cuatro IDs (aire + tres materiales).
 - `VoxelTerrain` y `VoxelViewer` unido a la cámara del jugador; generación y colisiones cercanas.
 - Jugador `CharacterBody3D`, cámara en primera persona y cápsula de colisión.
+- Aparición protegida: gravedad y movimiento permanecen desactivados hasta que una consulta física vertical detecta la colisión real del terreno; el jugador se coloca sobre esa superficie antes de habilitar los controles.
 - Android: joystick virtual inferior izquierdo y arrastre de la mitad derecha para mirar.
 - Escritorio para depuración: WASD y ratón.
 - Fondo de color, iluminación direccional y materiales sencillos sin texturas externas.
@@ -53,7 +54,7 @@ Preset: **Android Gradle Debug**. Salida:
 
 `game/build/juego-android-exploration-debug.apk`
 
-La CI comprueba el arranque headless, espera el procesado del área inicial y lee los tres materiales; después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
+La CI comprueba el arranque headless, espera el procesado del área inicial, lee los tres materiales y exige una detección real de la colisión del suelo bajo el punto de aparición antes de habilitar al jugador; después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
 
 Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **Desinstala la build DEBUG anterior antes de instalar una nueva**, ya que se reutiliza el identificador provisional `org.elfast.juego.dev` y Android no admite actualizar entre claves diferentes. Esta operación elimina los datos de esa instalación.
 
