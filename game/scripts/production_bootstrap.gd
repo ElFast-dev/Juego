@@ -25,9 +25,14 @@ func _ready() -> void:
 
 func _initialize_prototype() -> void:
 	print("VOXEL_STARTUP_BEGIN")
-	var extension := load(VOXEL_EXTENSION_PATH)
+	var extension: Resource = null
+	for attempt in range(VOXEL_EXTENSION_TIMEOUT_ATTEMPTS):
+		extension = load(VOXEL_EXTENSION_PATH)
+		if extension != null:
+			break
+		await get_tree().create_timer(0.05).timeout
 	if extension == null:
-		_fail("No se pudo cargar Voxel Tools GDExtension.")
+		_fail("No se pudo cargar Voxel Tools GDExtension tras varios intentos.")
 		return
 
 	# En el primer arranque Android la carga nativa y el registro de clases
@@ -308,6 +313,27 @@ func _run_mobile_controls_smoke_test() -> bool:
 	# Un segundo dedo puede controlar la cámara mientras la edición sigue activa.
 	test_player.set("_look_touch_id", 7)
 	var camera_pointer_separate := int(test_player.get("_look_touch_id")) == 7
+	var second_interaction_drag := InputEventScreenDrag.new()
+	second_interaction_drag.index = 4
+	second_interaction_drag.position = Vector2(540.0, 500.0)
+	second_interaction_drag.screen_relative = Vector2(15.0, 0.0)
+	var yaw_before_secondary_interaction := test_player.rotation.y
+	test_player.call("_handle_drag", second_interaction_drag)
+	var mining_cursor_moves_with_secondary_camera := (
+		test_player.get("_interaction_screen_position") == Vector2(540.0, 500.0)
+	)
+	var mining_finger_does_not_double_rotate := is_equal_approx(
+		yaw_before_secondary_interaction, test_player.rotation.y
+	)
+	var second_camera_drag := InputEventScreenDrag.new()
+	second_camera_drag.index = 7
+	second_camera_drag.position = Vector2(540.0, 520.0)
+	second_camera_drag.screen_relative = Vector2(0.0, 12.0)
+	var yaw_before_second_finger := test_player.rotation.y
+	test_player.call("_handle_drag", second_camera_drag)
+	var second_finger_rotates_camera := not is_equal_approx(
+		yaw_before_second_finger, test_player.rotation.y
+	)
 
 	# Al levantar el dedo de cámara, no se reasigna la cámara al dedo que mina.
 	var look_release := InputEventScreenTouch.new()
@@ -340,6 +366,9 @@ func _run_mobile_controls_smoke_test() -> bool:
 		or not mining_drag_rotates_camera
 		or not mining_drag_stays_single_touch
 		or not camera_pointer_separate
+		or not mining_cursor_moves_with_secondary_camera
+		or not mining_finger_does_not_double_rotate
+		or not second_finger_rotates_camera
 		or not camera_not_reassigned
 		or not building_while_moving_or_jumping
 	):
