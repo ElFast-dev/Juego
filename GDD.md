@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** preproducción; prototipo técnico de exploración Android terminado; desarrollo del juego de gestión aún no iniciado.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 3.0  
+> **Versión del documento:** 3.1  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -112,9 +112,11 @@ No se ha aprobado ningún algoritmo, dimensión, cantidad de biomas ni estructur
 
 - **[APROBADO]** El jugador debe poder modificar directamente el terreno.
 - **[APROBADO]** Romper bloques manteniendo una pulsación sobre el bloque señalado por el dedo.
-- **[APROBADO]** Colocar el bloque seleccionado tocando una cara; el nuevo bloque se crea en la celda contigua correspondiente a la cara tocada.
+- **[APROBADO]** Colocar césped (ID de bloque 1) como material inicial de prueba, tocando la cara deseada; el nuevo bloque se crea en la celda contigua correspondiente a esa cara.
+- **[APROBADO]** La selección de bloques para romper y colocar se realiza desde el punto exacto de la pantalla donde toca el jugador, no desde una mira fija en el centro. La interacción puede iniciarse en cualquier zona de pantalla que no esté ocupada por un control táctil existente.
+- **[APROBADO]** La rotura y la colocación tienen una distancia máxima desde el jugador. El valor exacto de esa distancia está pendiente de definición.
 - **[APROBADO]** El objetivo de rotura se actualiza continuamente mientras la pulsación sigue activa. Si cambia la vista y otro bloque queda bajo el punto tocado, ese nuevo bloque pasa a ser el objetivo; no se conserva el bloque inicial.
-- **[APROBADO]** No habrá botones táctiles separados para romper y colocar bloques.
+- **[APROBADO]** No habrá botones táctiles separados para romper y colocar bloques. Se aprovecha el punto de contacto de la pantalla como cursor de interacción.
 - **[IDEA]** Selección del material que se colocará, interfaz de inventario y reglas de disponibilidad de bloques; todavía no definidas.
 - **[PROPUESTA]** Crear desniveles, canales, zanjas, túneles, terrazas y explanaciones.
 - **[IDEA]** Sistemas de estabilidad, derrumbes o límites geológicos.
@@ -266,6 +268,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [APROBADO] | Ocultar el terreno hasta procesar las mallas de todo el volumen inicial, añadir salto táctil y por barra espaciadora, y retirar los rótulos de ayuda del HUD. | Aprobación expresa del director en el chat. |
 | 2026-12-25 | [TERMINADO] | El director probó la APK con carga sincronizada, salto y HUD limpio en su teléfono Android y confirmó que todo funciona correctamente. Queda cerrado el prototipo de exploración aprobado. | Confirmación directa del director sobre el artefacto 17890698238 del workflow 51893144729. |
 | 2026-12-25 | [APROBADO] | Interacción directa con bloques sin botones separados: mantener la pulsación rompe el bloque que esté bajo el dedo/mira y el objetivo se actualiza al mover la vista; tocar una cara coloca el bloque seleccionado en la celda contigua de esa cara. | Especificación directa del director en el chat. |
+| 2026-12-25 | [APROBADO] | Césped como bloque inicial de colocación. La selección del bloque se realiza en la coordenada exacta del toque en cualquier zona disponible de la pantalla; romper y colocar quedan limitados por una distancia máxima desde el jugador. | Especificación directa del director en el chat. La distancia numérica queda pendiente. |
 | 2026-12-25 | [TERMINADO] | Mallas iniciales completas antes de mostrar el terreno; botón de salto táctil y barra espaciadora; textos de ayuda eliminados. CI headless y emulador Android 16 KB pasan. | GitHub Actions 51893144729; artifact 17890698238; APK SHA-256 `7b0f3f45206e71e2730f1624f6c8fac3f44133d171925c958850ed2cdbce4d3c`; commit `ca8540e`. |
 | 2026-12-25 | [TERMINADO] | El director confirmó que la APK con carga sincronizada, salto táctil y HUD sin rótulos funciona correctamente en su teléfono Android físico. | Confirmación del director tras probar el artefacto 17890698238 (workflow 51893144729). |
 

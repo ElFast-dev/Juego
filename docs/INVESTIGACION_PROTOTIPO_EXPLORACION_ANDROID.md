@@ -156,3 +156,19 @@ El director confirmó el 2026-12-25 que probó en su teléfono la APK del artefa
 - Godot 4.8 `Camera3D.project_ray_origin()` / `project_ray_normal()`: https://docs.godotengine.org/en/4.8/classes/class_camera3d.html
 - Godot 4.8 `InputEventScreenTouch`: https://docs.godotengine.org/en/4.8/classes/class_inputeventscreentouch.html
 - Godot `InputEventScreenDrag.screen_relative`: https://docs.godotengine.org/en/stable/classes/class_inputeventscreendrag.html
+
+
+## 15. Selección táctil en coordenadas de pantalla y bloque inicial
+
+**Decisiones confirmadas por el director**
+- Bloque inicial para colocar: césped, ID de Voxel Tools `1`.
+- El objetivo no se obtiene de una mira fija en el centro. Se obtiene desde la coordenada exacta del contacto táctil (`InputEventScreenTouch.position`) en cualquier zona disponible de la pantalla.
+- Tanto romper como colocar deben tener un alcance máximo desde el jugador. El valor numérico no se ha decidido y debe quedar como parámetro configurable, no como una cifra arbitraria.
+- Se mantiene el gesto aprobado: toque breve para colocar el bloque seleccionado en `previous_position`; pulsación mantenida para romper el bloque indicado por el rayo; al mover la vista mientras se mantiene, el objetivo se recalcula.
+- No crear botones separados para romper/colocar.
+
+**Implicación para la arquitectura de entrada existente**
+El prototipo actual reserva una región inferior izquierda para el joystick y una región inferior derecha para el botón de salto. El resto de la pantalla utiliza el arrastre derecho para orientar la cámara. La implementación deberá derivar el rayo de interacción de la posición real del dedo que inició la interacción, y actualizarlo mientras la cámara cambia. No se debe convertir el joystick ni el salto en gestos de edición por accidente. La prioridad exacta cuando un toque cae encima de esos controles necesita confirmación del director antes de cerrar el mapeo táctil.
+
+**Límite de alcance**
+No se introduce inventario ni selector de materiales; el césped es una selección fija solo para esta prueba inicial. El alcance máximo se mantiene pendiente hasta que el director elija la distancia. La prueba deberá verificar que ningún rayo permite romper o colocar fuera del rango configurado.
