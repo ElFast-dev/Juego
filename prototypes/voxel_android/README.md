@@ -175,3 +175,21 @@ En el workflow 51866702076, el manifiesto del APK precompilado declaró android:
 El preset Android Gradle Debug exporta con gradle_build/use_gradle_build=true y gradle_build/compress_native_libraries=false. La CI comprueba explícitamente que todas las bibliotecas .so del APK Gradle tengan compresión ZIP_STORED antes de instalarlo en el emulador de 16 KB.
 
 La comparación está en curso: https://github.com/ElFast-dev/Juego/actions/runs/51867158308
+
+
+## Verificación ARM64 de CI
+
+El workflow ejecuta `arm64-static-validation` en `ubuntu-24.04-arm`, un runner Linux ARM64 estándar disponible para repositorios públicos sin coste dentro de las condiciones de GitHub Actions. Confirma el host `aarch64`, descarga Voxel Tools v1.7x con SHA-256 fijado y verifica sus bibliotecas Android ARM64/x86_64.
+
+Esta prueba demuestra alineación ELF desde un host ARM64, pero no ejecuta Android. Para probar el runtime ARM64 se usará el APK universal en un teléfono físico. GitHub ARM64 runner no expone KVM para arrancar Cuttlefish Android ARM64 en este entorno.
+
+## Descargar e instalar el APK de prueba
+
+Cuando el workflow termine correctamente, GitHub Actions publicará el artefacto `voxel-android-test-apk` con:
+- `voxel-android-gradle-debug.apk`: APK universal con ARM64-v8a y x86_64.
+- `voxel-android-gradle-debug.apk.sha256`: hash SHA-256.
+- `voxel-android-install.txt`: instrucciones.
+
+El artefacto dura 30 días. El APK es DEBUG, firmado con una clave temporal de CI y no es una versión final.
+
+En tu teléfono: descarga el APK desde el chat, ábrelo desde Descargas, permite temporalmente instalar desde esa fuente si Android lo solicita, pulsa Instalar y luego Abrir. La escena no contiene controles ni mecánicas de juego; muestra el terreno voxel después de validar su generación y edición, y permanece abierta.
