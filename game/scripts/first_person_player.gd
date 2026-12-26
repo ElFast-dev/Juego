@@ -22,7 +22,7 @@ func _ready() -> void:
 	else:
 		viewer.set("requires_visuals", true)
 		viewer.set("requires_collisions", true)
-		viewer.set("view_distance", 40)
+		viewer.set("view_distance", 24)
 		_camera.add_child(viewer)
 
 	if OS.has_feature("mobile"):

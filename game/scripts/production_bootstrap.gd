@@ -51,7 +51,7 @@ func _initialize_prototype() -> void:
 		_fail("No se pudo instanciar el jugador.")
 		return
 	var surface := int(generator.call("get_surface_height", 0, 0))
-	player.position = Vector3(0.5, float(surface + 1) + 0.04, 0.5)
+	player.position = Vector3(1.5, float(surface + 1) + 0.04, 1.5)
 	add_child(player)
 
 	await get_tree().process_frame
@@ -88,7 +88,7 @@ func _create_terrain(generator: Object) -> Node3D:
 	mesher.set("library", library)
 	terrain.set("generator", generator)
 	terrain.set("mesher", mesher)
-	terrain.set("max_view_distance", 40)
+	terrain.set("max_view_distance", 24)
 	terrain.set("mesh_block_size", 16)
 	terrain.set("generate_collisions", true)
 
@@ -126,7 +126,7 @@ func _create_environment() -> void:
 
 
 func _validate_terrain(terrain: Node3D, generator: Object) -> void:
-	var area := AABB(Vector3(-16, -16, -16), Vector3(32, 32, 32))
+	var area := AABB(Vector3(0, 0, 0), Vector3(16, 16, 16))
 	var meshed := false
 	for attempt in range(120):
 		if bool(terrain.call("is_area_meshed", area)):
@@ -145,9 +145,9 @@ func _validate_terrain(terrain: Node3D, generator: Object) -> void:
 	tool.set("channel", 0)
 
 	var surface := int(generator.call("get_surface_height", 0, 0))
-	var grass_id := int(tool.call("get_voxel", Vector3i(0, surface, 0)))
-	var dirt_id := int(tool.call("get_voxel", Vector3i(0, surface - 2, 0)))
-	var stone_id := int(tool.call("get_voxel", Vector3i(0, surface - 5, 0)))
+	var grass_id := int(tool.call("get_voxel", Vector3i(1, surface, 1)))
+	var dirt_id := int(tool.call("get_voxel", Vector3i(1, surface - 2, 1)))
+	var stone_id := int(tool.call("get_voxel", Vector3i(1, surface - 5, 1)))
 	if grass_id != 1 or dirt_id != 2 or stone_id != 3:
 		_fail("Capas incorrectas: césped=%d, tierra=%d, piedra=%d." % [grass_id, dirt_id, stone_id])
 		return
