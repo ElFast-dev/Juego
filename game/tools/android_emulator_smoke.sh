@@ -1,6 +1,5 @@
 #!/bin/sh
 # Smoke test Android de 16 KB para el prototipo de exploración.
-# Este archivo se ejecuta dentro del emulador mediante /bin/sh.
 
 set -eu
 
@@ -40,7 +39,9 @@ while [ "$attempt" -lt 60 ]; do
     if printf '%s\n' "$LOGS" | grep -Fq "VOXEL_EXPLORATION_PROTOTYPE: PASS" \
         && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PLAYER_SPAWN_COLLISION: PASS" \
         && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_INITIAL_TERRAIN_MESHES: PASS" \
-        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_MOBILE_CONTROLS: PASS"; then
+        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_MOBILE_CONTROLS: PASS" \
+        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_BLOCK_INTERACTION: PASS" \
+        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_EDITED_TERRAIN_MESHES: PASS"; then
         echo "VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS"
         exit 0
     fi
@@ -55,5 +56,5 @@ while [ "$attempt" -lt 60 ]; do
 done
 
 adb logcat -d
-echo "La aplicación no confirmó terreno y controles completos en el emulador." >&2
+echo "La aplicación no confirmó la interacción voxel en el emulador." >&2
 exit 1

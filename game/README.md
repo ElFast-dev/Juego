@@ -20,11 +20,11 @@ El proyecto principal está en este directorio y permanece separado de `prototyp
 - `VoxelTerrain` y `VoxelViewer` unido a la cámara del jugador; generación y colisiones cercanas.
 - Jugador `CharacterBody3D`, cámara en primera persona y cápsula de colisión.
 - Aparición protegida: el terreno permanece oculto mientras Voxel Tools procesa las mallas del volumen inicial completo (48×32×48); el jugador no recibe entrada ni gravedad hasta que un raycast confirma una colisión real bajo la cápsula.
-- Android: joystick virtual inferior izquierdo, botón circular de salto en la parte inferior derecha y arrastre en el resto de la mitad derecha para mirar. No se muestran textos de ayuda sobre los controles.
+- Android: joystick virtual inferior izquierdo, botón circular de salto en la parte inferior derecha e interacción directa en cualquier otra zona libre de controles. Un toque corto coloca césped y mantener la pulsación rompe el voxel bajo ese punto; la vista puede moverse con arrastre y el objetivo de rotura se actualiza.
 - Escritorio para depuración: WASD para moverse, barra espaciadora para saltar y ratón para mirar.
 - Fondo de color, iluminación direccional y materiales sencillos sin texturas externas.
 
-No incluye colonos, edificios, economía, recursos, agua, construcción, excavación, inventario, guardado, progresión ni objetivos. Los parámetros de ruido, altura, velocidad, sensibilidad y distancia son provisionales.
+El prototipo de interacción voxel añade rotura y colocación directa de bloques como prueba técnica; aún no incluye colonos, edificios, economía, recursos, agua, inventario, guardado, progresión ni objetivos. Los parámetros de ruido, altura, velocidad, sensibilidad y distancia son provisionales.
 
 ## Investigación técnica
 
@@ -54,7 +54,7 @@ Preset: **Android Gradle Debug**. Salida:
 
 `game/build/juego-android-exploration-debug.apk`
 
-La CI comprueba el arranque headless, la zona táctil del salto, la entrada por barra espaciadora y el procesado de todas las mallas del volumen inicial. El terreno no se hace visible y el jugador no recibe controles hasta superar además el raycast de colisión de aparición. Después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
+La CI comprueba el arranque headless, la zona táctil del salto, la entrada por barra espaciadora, el raycast voxel, el alcance, la rotura y la colocación de césped, y el remeshing después de editar. El terreno no se hace visible y el jugador no recibe controles hasta superar además el raycast de colisión de aparición. Después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
 
 Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **Desinstala la build DEBUG anterior antes de instalar una nueva**, ya que se reutiliza el identificador provisional `org.elfast.juego.dev` y Android no admite actualizar entre claves diferentes. Esta operación elimina los datos de esa instalación.
 

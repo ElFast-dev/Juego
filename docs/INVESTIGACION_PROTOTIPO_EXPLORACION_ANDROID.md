@@ -144,9 +144,15 @@ El director confirmó el 2026-12-25 que probó en su teléfono la APK del artefa
 - Conservar el gesto de arrastre existente para mirar, usando la misma identificación táctil mientras la acción está activa. Godot expone el ID de cada dedo en `InputEventScreenTouch`/`InputEventScreenDrag` y `screen_relative` para el movimiento de cámara sin escalado por resolución.
 - Mantener un rayo actualizado en `_physics_process` para que la selección cambie conforme a la cámara actual; no consultar el espacio de físicas desde el manejador `_input`.
 
-**Pendientes de diseño**
-- Tipo de bloque seleccionado al iniciar la prueba, ya que el proyecto todavía no tiene inventario ni selector de materiales. El terreno actual contiene IDs: 1 césped, 2 tierra, 3 piedra.
-- Duración de rotura, diferencia por material, y representación visual del progreso. No están decididos; se deben tratar como parámetros provisionales o presentarse al director antes de cerrarlos.
+**Parámetros provisionales de implementación**
+- Bloque inicial: césped, ID 1, confirmado por el director.
+- Alcance máximo: 6 unidades desde el origen del rayo de cámara, configurable en una constante; valor temporal para probar la limitación común de romper/colocar. No se considera cifra definitiva de diseño.
+- Umbral de rotura: 0,7 segundos sobre el mismo voxel; al cambiar el objetivo, el progreso vuelve a cero. Valor temporal de la prueba.
+- El toque corto coloca; mantener la pulsación rompe. Un desplazamiento del dedo superior a 18 píxeles cancela la interpretación de toque corto para que un gesto de cámara no coloque accidentalmente.
+
+**Pendiente de ajuste del director**
+- Confirmar con la prueba en teléfono si el alcance de 6 unidades y el umbral de 0,7 segundos son adecuados.
+- Duración diferenciada por material e indicador visual de progreso no se incorporan a esta prueba.
 
 **Fuentes oficiales consultadas el 2026-12-25**
 - Voxel Tools `VoxelTool`: https://voxel-tools.readthedocs.io/en/latest/api/VoxelTool/
@@ -172,3 +178,19 @@ El prototipo actual reserva una región inferior izquierda para el joystick y un
 
 **Límite de alcance**
 No se introduce inventario ni selector de materiales; el césped es una selección fija solo para esta prueba inicial. El alcance máximo se mantiene pendiente hasta que el director elija la distancia. La prueba deberá verificar que ningún rayo permite romper o colocar fuera del rango configurado.
+
+
+## 16. Aclaración de interacción desde cualquier punto táctil
+
+El director especificó que romper o colocar no debe usar botones dedicados ni una mira fija. El contacto inicial en una zona de pantalla que no esté ocupada por los controles existentes define el punto de selección. El joystick y botón de salto conservan sus áreas táctiles.
+
+El primer dedo es el cursor de mundo. Mientras se mantiene pulsado, el script calcula cada frame un rayo desde \`Camera3D.project_ray_origin(punto)\` y \`project_ray_normal(punto)\`. Un segundo dedo puede controlar la cámara y, por tanto, cambiar el voxel que cruza el rayo del primer dedo. En un gesto de arrastre iniciado en la mitad derecha, ese mismo dedo también puede mover la vista y el punto de contacto.
+
+Para reducir operaciones accidentales:
+- Un toque de menos de 0,7 segundos, sin desplazar el dedo más de 18 píxeles, se interpreta como colocación.
+- Una pulsación mantenida de 0,7 segundos sobre el mismo voxel lo rompe.
+- Cada cambio de \`VoxelRaycastResult.position\` reinicia el tiempo de rotura para el objetivo nuevo.
+- Ambas operaciones usan un alcance provisional de 6 unidades desde la cámara.
+- Antes de escribir se valida el límite del mundo, estado editable/cargado, ocupación de destino e intersección con el jugador.
+
+El director eligió césped (ID 1) como material inicial. No se añadieron selector ni inventario.

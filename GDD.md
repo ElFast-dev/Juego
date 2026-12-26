@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** preproducción; prototipo técnico de exploración Android terminado; desarrollo del juego de gestión aún no iniciado.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 3.1  
+> **Versión del documento:** 3.2  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -117,6 +117,7 @@ No se ha aprobado ningún algoritmo, dimensión, cantidad de biomas ni estructur
 - **[APROBADO]** La rotura y la colocación tienen una distancia máxima desde el jugador. El valor exacto de esa distancia está pendiente de definición.
 - **[APROBADO]** El objetivo de rotura se actualiza continuamente mientras la pulsación sigue activa. Si cambia la vista y otro bloque queda bajo el punto tocado, ese nuevo bloque pasa a ser el objetivo; no se conserva el bloque inicial.
 - **[APROBADO]** No habrá botones táctiles separados para romper y colocar bloques. Se aprovecha el punto de contacto de la pantalla como cursor de interacción.
+- **[EN DESARROLLO]** Para la primera prueba se usa un alcance configurable provisional de 6 unidades desde el origen del rayo de cámara y un umbral provisional de 0,7 segundos para romper. Ambos valores son técnicos y deberán revisarse en el teléfono; no fijan el diseño definitivo.
 - **[IDEA]** Selección del material que se colocará, interfaz de inventario y reglas de disponibilidad de bloques; todavía no definidas.
 - **[PROPUESTA]** Crear desniveles, canales, zanjas, túneles, terrazas y explanaciones.
 - **[IDEA]** Sistemas de estabilidad, derrumbes o límites geológicos.
@@ -269,6 +270,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [TERMINADO] | El director probó la APK con carga sincronizada, salto y HUD limpio en su teléfono Android y confirmó que todo funciona correctamente. Queda cerrado el prototipo de exploración aprobado. | Confirmación directa del director sobre el artefacto 17890698238 del workflow 51893144729. |
 | 2026-12-25 | [APROBADO] | Interacción directa con bloques sin botones separados: mantener la pulsación rompe el bloque que esté bajo el dedo/mira y el objetivo se actualiza al mover la vista; tocar una cara coloca el bloque seleccionado en la celda contigua de esa cara. | Especificación directa del director en el chat. |
 | 2026-12-25 | [APROBADO] | Césped como bloque inicial de colocación. La selección del bloque se realiza en la coordenada exacta del toque en cualquier zona disponible de la pantalla; romper y colocar quedan limitados por una distancia máxima desde el jugador. | Especificación directa del director en el chat. La distancia numérica queda pendiente. |
+| 2026-12-25 | [EN DESARROLLO] | Interacción táctil voxel implementada como prueba: toque breve coloca césped en la cara tocada; mantener pulsado rompe el voxel bajo el rayo recalculado continuamente. El alcance de 6 unidades y umbral de 0,7 s son provisionales. | Commit de implementación en preparación; CI verificará raycast, distancia, rotura, colocación y remeshing. |
 | 2026-12-25 | [TERMINADO] | Mallas iniciales completas antes de mostrar el terreno; botón de salto táctil y barra espaciadora; textos de ayuda eliminados. CI headless y emulador Android 16 KB pasan. | GitHub Actions 51893144729; artifact 17890698238; APK SHA-256 `7b0f3f45206e71e2730f1624f6c8fac3f44133d171925c958850ed2cdbce4d3c`; commit `ca8540e`. |
 | 2026-12-25 | [TERMINADO] | El director confirmó que la APK con carga sincronizada, salto táctil y HUD sin rótulos funciona correctamente en su teléfono Android físico. | Confirmación del director tras probar el artefacto 17890698238 (workflow 51893144729). |
 
@@ -573,3 +575,31 @@ No se incorpora jugador, cámara, terreno, controles, interfaz, edificios, colon
 El director confirmó el 2026-12-25 que instaló y abrió correctamente en su teléfono Android físico la APK de producción del artefacto `juego-android-production-debug` (ID `17882783474`). No reportó cierres ni errores de arranque. La pantalla se ve gris porque esta compilación contiene intencionalmente una escena principal vacía: todavía no hay cámara, terreno, iluminación de mundo ni contenido visual. El resultado valida la instalación y el arranque en ese dispositivo; no valida aún rendimiento sostenido, consumo ni temperatura.
 
 Documentación: [game/README.md](game/README.md).
+
+## 26. Prototipo de interacción táctil directa con bloques
+
+**[APROBADO] Comportamiento**
+- El punto de interacción se obtiene de la coordenada exacta donde se toca la pantalla, no de una mira fija en el centro.
+- Cualquier zona de pantalla libre de controles existentes puede seleccionar un bloque; el joystick y el botón de salto conservan prioridad en sus áreas.
+- Toque breve sobre una cara: colocar césped (ID 1) en la celda contigua, identificada por \`VoxelRaycastResult.previous_position\`.
+- Mantener la pulsación: romper el bloque identificado por \`VoxelRaycastResult.position\`.
+- El objetivo se recalcula durante toda la pulsación. Al cambiar la vista y apuntar a otro bloque, el progreso de rotura se reinicia para ese nuevo bloque.
+- No se añaden botones separados para romper o colocar bloques.
+- La misma distancia máxima se aplica a ambas operaciones.
+
+**[EN DESARROLLO] Parámetros iniciales de la prueba**
+- Material seleccionado: césped, ID 1.
+- Alcance configurable: 6 unidades desde el origen del rayo de cámara. Es un valor técnico inicial, pendiente de ajuste con la prueba física.
+- Umbral de pulsación mantenida: 0,7 segundos sobre el mismo voxel. Cambiar de objetivo reinicia el progreso.
+- Si el dedo se desplaza más de 18 píxeles antes de soltar, no se interpreta como colocación; se considera un gesto de arrastre/cámara.
+- Se rechaza editar fuera de \`VoxelTerrain.bounds\`, en regiones no cargadas/editables, colocar sobre un voxel ocupado o crear un bloque que interseque al jugador.
+- Las áreas del joystick y del salto se reservan para esos controles; el resto de la pantalla queda disponible para la selección del mundo.
+
+**[EN DESARROLLO] Verificación**
+- Raycast desde un punto de pantalla arbitrario, identificando el voxel impactado y la celda contigua.
+- Prueba de distancia máxima.
+- Prueba de rotura de un bloque sólido y colocación de césped en una celda vacía.
+- Verificación del remeshing después de las ediciones.
+- Marcador de CI: \`VOXEL_BLOCK_INTERACTION: PASS\`.
+
+**Fuera de alcance:** inventario, selector de materiales, costes, recogida de bloques, guardado persistente y otras herramientas de edición.

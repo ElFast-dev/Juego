@@ -67,6 +67,8 @@ jobs:
           grep -F "VOXEL_INITIAL_TERRAIN_MESHES: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           grep -F "VOXEL_PLAYER_SPAWN_COLLISION: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           grep -F "VOXEL_MOBILE_CONTROLS: PASS" "$RUNNER_TEMP/exploration-prototype.log"
+          grep -F "VOXEL_BLOCK_INTERACTION: PASS" "$RUNNER_TEMP/exploration-prototype.log"
+          grep -F "VOXEL_EDITED_TERRAIN_MESHES: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           grep -F "VOXEL_EXPLORATION_PROTOTYPE: PASS" "$RUNNER_TEMP/exploration-prototype.log"
 
       - name: Descargar plantillas oficiales de Android Godot 4.8
@@ -169,7 +171,7 @@ jobs:
           Arquitecturas de esta build de pruebas: ARM64-v8a y x86_64.
           Exportación Gradle; Android target SDK 36; bibliotecas nativas sin comprimir.
 
-          Incluye terreno procedural con césped, tierra y piedra, cámara en primera persona y controles táctiles.
+          Incluye terreno procedural con césped, tierra y piedra, cámara en primera persona, controles táctiles y edición directa de bloques desde el punto de contacto de pantalla. El alcance, el material inicial y la duración de rotura son parámetros provisionales.
           No incluye colonia, construcción, economía, agua ni sistemas de gestión.
           EOF
 

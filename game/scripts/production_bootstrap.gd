@@ -187,10 +187,14 @@ func _run_mobile_controls_smoke_test() -> bool:
 	hud.size = Vector2(1000.0, 1000.0)
 	var jump_center := Vector2(840.0, 800.0)
 	var jump_hit_test := bool(hud.call("is_jump_button_position", jump_center))
-	var outside_hit_test := bool(
-		hud.call("is_jump_button_position", Vector2(500.0, 500.0))
+	var joystick_hit_test := bool(
+		hud.call("is_joystick_position", Vector2(190.0, 800.0))
 	)
-	if not jump_hit_test or outside_hit_test:
+	var free_screen_test := (
+		not bool(hud.call("is_jump_button_position", Vector2(500.0, 500.0)))
+		and not bool(hud.call("is_joystick_position", Vector2(500.0, 500.0)))
+	)
+	if not jump_hit_test or not joystick_hit_test or not free_screen_test:
 		hud.free()
 		_fail("La zona táctil del botón de salto no supera la prueba.")
 		return false
