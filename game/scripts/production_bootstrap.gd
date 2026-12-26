@@ -253,6 +253,9 @@ func _run_mobile_controls_smoke_test() -> bool:
 		hud.free()
 		_fail("No se pudo instanciar el jugador para probar el salto.")
 		return false
+	# La prueba ejecuta _handle_drag sin añadir el jugador al árbol; inyectamos
+	# la cámara que normalmente asigna @onready cuando entra en la escena.
+	test_player.set("_camera", test_player.get_node("Camera3D"))
 	test_player.set("_controls_enabled", true)
 	test_player.set("_touch_hud", hud)
 
@@ -279,8 +282,8 @@ func _run_mobile_controls_smoke_test() -> bool:
 		test_player.call("_should_convert_interaction_drag_to_camera", 24.0, false)
 	)
 
-	# Después del umbral de toque breve, el mismo dedo desplaza el cursor sin
-	# convertirse en cámara ni cancelar la acción de minería.
+	# Después del umbral de toque breve, el mismo dedo desplaza el cursor,
+	# gira la cámara y mantiene activa la acción de minería.
 	test_player.set("_interaction_press_elapsed", 0.25)
 	test_player.set("_interaction_active", true)
 	test_player.set("_interaction_touch_id", 4)
