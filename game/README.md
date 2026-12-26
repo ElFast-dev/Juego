@@ -66,7 +66,7 @@ La ejecución [GitHub Actions 51875475008](https://github.com/ElFast-dev/Juego/a
 - SHA-256: `072f618765e7eb065cecb01446aae51d3774efc68dd1da1155e55817b207abd9`.
 - Retención hasta el **25 de enero de 2027**.
 
-Es una build DEBUG de la escena vacía que solo verifica el arranque de Godot y la carga de Voxel Tools. No contiene mecánicas y todavía no se ha validado físicamente esta APK en un teléfono.
+Es una build DEBUG de la escena vacía que solo verifica el arranque de Godot y la carga de Voxel Tools. El director confirmó que la instaló y abrió correctamente en un teléfono Android físico. La pantalla gris es esperada: todavía no hay cámara, terreno ni contenido visual. No contiene mecánicas y la prueba no mide aún rendimiento sostenido, temperatura ni consumo.
 
 
 ## Estructura actual

@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 1.9  
+> **Versión del documento:** 2.0  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -197,8 +197,7 @@ No se ha aprobado una dirección artística o sonora detallada. No se generarán
 ### 12.2. Decisiones técnicas aprobadas y pendientes
 
 - **[APROBADO]** Godot 4.8 estable como motor de producción del proyecto.
-- **[APROBADO]** Voxel Tools GDExtension v1.7x como tecnología voxel adoptada para el desarrollo.
-- **[APROBADO]** Exportación Android mediante Gradle con bibliotecas nativas sin comprimir (`gradle_build/compress_native_libraries=false`) como configuración base validada para 16 KB.
+- **[APROBADO]** Voxel Tools GDExtension v1.7x como tecnología voxel adoptada para el desarrollo.- **[APROBADO]** Exportación Android mediante Gradle con bibliotecas nativas sin comprimir (`gradle_build/compress_native_libraries=false`) como configuración base validada para 16 KB.
 - **[IDEA]** Seleccionar lenguaje y herramientas de desarrollo.
 - **[IDEA]** Definir versión mínima de Android, gama de dispositivos y objetivos de rendimiento.
 - **[IDEA]** Definir renderizador móvil, compatibilidad de GPU y requisitos de memoria de 16 KB.
@@ -254,6 +253,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [EN DESARROLLO] | Script POSIX separado para la prueba de instalación y arranque en el emulador; la acción se limita a invocar el archivo para evitar dividir instrucciones multilínea. | Corrección de CI tras inspección de logs; commit `6f5249e`. |
 | 2026-12-25 | [TERMINADO] | Estructura técnica inicial de producción en `game/` compilada y verificada: carga de Voxel Tools, APK Gradle, compatibilidad ELF/ZIP 16 KB, target SDK 36 e instalación/arranque en emulador Android x86_64 de páginas de 16 KB. | GitHub Actions 51875475008; artifact 17882783474; SHA-256 `072f618765e7eb065cecb01446aae51d3774efc68dd1da1155e55817b207abd9`. |
 | 2026-12-25 | [PROPUESTA] | Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción; rendimiento a escala aún pendiente de perfilado. | Recomendación técnica tras pruebas CI y teléfono ARM64 físico. |
+| 2026-12-25 | [TERMINADO] | La APK DEBUG de producción se instaló y abrió correctamente en el teléfono Android físico del director; la escena gris corresponde a la estructura vacía y no a un fallo de arranque. | Confirmación del director en el chat, artifact 17882783474. |
 
 ---
 
@@ -398,7 +398,6 @@ La validación estática en un runner ARM64 nativo confirmó:
 - Las bibliotecas Android ARM64 debug/release pasan la verificación ELF de 16 KB; sus segmentos `PT_LOAD` presentan `p_align=0x4000`.
 
 **Límite de esta prueba ARM64:** el job CI verifica arquitectura y alineación ELF; no ejecuta el APK dentro de Android. La ejecución ARM64 física se completó aparte mediante el teléfono del director, según su reporte.
-
 **[TERMINADO]** El workflow publica un artefacto con el APK Gradle DEBUG, el archivo SHA-256 y las instrucciones de instalación, después de las comprobaciones ELF/ZIP estáticas y antes de iniciar el emulador. La acción `actions/upload-artifact` está fijada a v4.6.2 mediante SHA.
 
 **[TERMINADO]** La ejecución [51869723289](https://github.com/ElFast-dev/Juego/actions/runs/51869723289) completó los dos jobs con resultado `success` y confirmó la ejecución Android x86_64 de 16 KB.
@@ -478,6 +477,7 @@ La ejecución [GitHub Actions 51875475008](https://github.com/ElFast-dev/Juego/a
 **Límites que siguen vigentes**
 No se incorpora jugador, cámara, terreno, controles, interfaz, edificios, colonos, economía, agua ni otra mecánica. El renderizador, la versión mínima de Android, las arquitecturas definitivas de distribución y los objetivos de rendimiento siguen pendientes. El identificador Android `org.elfast.juego.dev` es provisional.
 
-La prueba en emulador no sustituye la instalación de esta nueva APK en un teléfono físico. El director ya probó una APK del prototipo técnico anterior en su teléfono ARM64; esa prueba no se presenta como validación física de esta build de producción.
+**[TERMINADO] Validación física de la APK de producción**  
+El director confirmó el 2026-12-25 que instaló y abrió correctamente en su teléfono Android físico la APK de producción del artefacto `juego-android-production-debug` (ID `17882783474`). No reportó cierres ni errores de arranque. La pantalla se ve gris porque esta compilación contiene intencionalmente una escena principal vacía: todavía no hay cámara, terreno, iluminación de mundo ni contenido visual. El resultado valida la instalación y el arranque en ese dispositivo; no valida aún rendimiento sostenido, consumo ni temperatura.
 
 Documentación: [game/README.md](game/README.md).
