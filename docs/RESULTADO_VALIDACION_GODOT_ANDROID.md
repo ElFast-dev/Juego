@@ -111,3 +111,26 @@ Se añadió `actions/upload-artifact@v4.6.2`, fijada por SHA, para publicar desp
 - `voxel-android-install.txt`.
 
 La retención es de 30 días. La nueva compilación mantiene la escena abierta en Android después de ejecutar el test, para que el terreno generado pueda observarse en el teléfono. En Linux headless el test sigue cerrándose automáticamente.
+
+
+## APK descargada y verificada para el teléfono físico
+
+Workflow satisfactorio: https://github.com/ElFast-dev/Juego/actions/runs/51869131034
+
+Artefacto GitHub:
+- ID: `17881177388`.
+- Nombre: `voxel-android-test-apk`.
+- Retención hasta: 2027-01-25.
+- Archivo principal: `voxel-android-gradle-debug.apk`.
+- Tamaño: 171130378 bytes.
+- SHA-256: `a5aedc58719f7673ed4104ec759e9545b2133eb2f8e02d7ad42fd6efbf64710f`.
+
+Se descargó el artefacto ZIP, se extrajo el APK al entorno de trabajo y se comparó el hash publicado con el archivo extraído. El APK incluye las bibliotecas de las arquitecturas `arm64-v8a` y `x86_64`.
+
+El smoke test en Android ya no cierra la aplicación al terminar: deja la escena del terreno voxel abierta para observación manual.
+
+## Estado final de esta fase
+
+**[TERMINADO]** CI ARM64 estático y emulador Android x86_64 de 16 KB.  
+**[TERMINADO]** Entrega del APK universal en el chat, hash verificado.  
+**[EN DESARROLLO]** Instalación y prueba del APK en un teléfono físico ARM64.
