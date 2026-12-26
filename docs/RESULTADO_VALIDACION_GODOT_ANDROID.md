@@ -3,7 +3,9 @@
 **Estado:** [TERMINADO] — prueba técnica en emulador x86_64 de 16 KB.  
 **Godot:** 4.8 estable.  
 **Extensión:** Voxel Tools GDExtension v1.7x.  
-**Ejecución satisfactoria:** https://github.com/ElFast-dev/Juego/actions/runs/51867158308
+**Ejecuciones satisfactorias:**
+- Prueba inicial: https://github.com/ElFast-dev/Juego/actions/runs/51867158308
+- Repetición con NDK/CMake explícitos: https://github.com/ElFast-dev/Juego/actions/runs/51867408578
 
 ## Alcance de la prueba
 
@@ -69,7 +71,7 @@ El workflow instala explícitamente:
 - NDK 29.0.14206865.
 - CMake 3.22.1.
 
-El resultado satisfactorio 51867158308 se obtuvo antes de hacer obligatoria la instalación explícita de esas dos últimas herramientas; las fases de exportación Gradle y ejecución pasaron. Se está ejecutando una repetición con NDK/CMake fijados en CI para reforzar la reproducibilidad.
+La repetición 51867408578 instaló explícitamente NDK 29.0.14206865 y CMake 3.22.1, volvió a exportar el APK Gradle, comprobó bibliotecas nativas sin compresión y completó la instalación/ejecución en el emulador Android de 16 KB con resultado `success`.
 
 ## Limitaciones
 
@@ -91,4 +93,5 @@ El resultado satisfactorio 51867158308 se obtuvo antes de hacer obligatoria la i
 - Godot 4.8 — exportación Android: https://docs.godotengine.org/en/4.8/tutorials/export/exporting_for_android.html
 - Android — empaquetado de bibliotecas nativas: https://developer.android.com/build/releases/past-releases/agp-3-6-0-release-notes
 - Android — páginas de memoria de 16 KB: https://developer.android.com/guide/practices/page-sizes
-- GitHub Actions satisfactoria: https://github.com/ElFast-dev/Juego/actions/runs/51867158308
+- GitHub Actions satisfactoria (prueba inicial): https://github.com/ElFast-dev/Juego/actions/runs/51867158308
+- GitHub Actions satisfactoria (NDK/CMake explícitos): https://github.com/ElFast-dev/Juego/actions/runs/51867408578
