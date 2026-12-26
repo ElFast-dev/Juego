@@ -1,5 +1,5 @@
 #!/bin/sh
-# Smoke test Android de 16 KB para la estructura inicial de producción.
+# Smoke test Android de 16 KB para el prototipo de exploración.
 # Este archivo se ejecuta dentro del emulador mediante /bin/sh.
 
 set -eu
@@ -8,9 +8,9 @@ set -eu
 : "${PROJECT_PATH:?PROJECT_PATH no está definido}"
 : "${ANDROID_PACKAGE:?ANDROID_PACKAGE no está definido}"
 
-APK_PATH="$GITHUB_WORKSPACE/$PROJECT_PATH/build/juego-android-gradle-debug.apk"
+APK_PATH="$GITHUB_WORKSPACE/$PROJECT_PATH/build/juego-android-exploration-debug.apk"
 if [ ! -s "$APK_PATH" ]; then
-    echo "No se encontró el APK de producción: $APK_PATH" >&2
+    echo "No se encontró el APK del prototipo: $APK_PATH" >&2
     exit 1
 fi
 
@@ -37,12 +37,12 @@ attempt=0
 while [ "$attempt" -lt 30 ]; do
     LOGS="$(adb logcat -d 2>/dev/null || true)"
 
-    if printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PRODUCTION_BOOTSTRAP: PASS"; then
-        echo "VOXEL_PRODUCTION_ANDROID_EMULATOR_TEST: PASS"
+    if printf '%s\n' "$LOGS" | grep -Fq "VOXEL_EXPLORATION_PROTOTYPE: PASS"; then
+        echo "VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS"
         exit 0
     fi
 
-    if printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PRODUCTION_BOOTSTRAP: FAIL"; then
+    if printf '%s\n' "$LOGS" | grep -Fq "VOXEL_EXPLORATION_PROTOTYPE: FAIL"; then
         printf '%s\n' "$LOGS" >&2
         exit 1
     fi
@@ -52,5 +52,5 @@ while [ "$attempt" -lt 30 ]; do
 done
 
 adb logcat -d
-echo "La aplicación no confirmó la carga de Voxel Tools en el emulador." >&2
+echo "La aplicación no confirmó el terreno del prototipo en el emulador." >&2
 exit 1

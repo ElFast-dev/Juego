@@ -1,13 +1,19 @@
-; Proyecto de producción del videojuego.
-; La identidad visual, el renderizador y las opciones de presentación siguen pendientes.
+; Prototipo de exploración en primera persona. Mobile es provisional.
 config_version=5
 
 [application]
 
-config/name="Juego - Producción"
+config/name="Juego - Prototipo de exploración"
 run/main_scene="res://scenes/main.tscn"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
 
 [rendering]
 
-; Requisito de importación para exportación Android.
+; Evaluación temporal para Android; no fija el renderer definitivo del juego.
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
 textures/vram_compression/import_etc2_astc=true

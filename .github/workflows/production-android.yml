@@ -1,4 +1,4 @@
-name: Compilación Android del proyecto de producción
+name: APK Android del prototipo de exploración
 
 on:
   push:
@@ -59,12 +59,12 @@ jobs:
       - name: Verificar bibliotecas Android ARM64 y x86_64 de Voxel Tools
         run: python3 game/tools/verify_android_libraries.py --project game
 
-      - name: Ejecutar escena principal y comprobar la extensión
+      - name: Ejecutar prototipo y comprobar las capas del terreno
         shell: bash
         run: |
           set -euo pipefail
-          timeout 90s "$GODOT_BIN" --headless --path "$PROJECT_PATH" --quit-after 3 --verbose 2>&1 | tee "$RUNNER_TEMP/production-bootstrap.log"
-          grep -F "VOXEL_PRODUCTION_BOOTSTRAP: PASS" "$RUNNER_TEMP/production-bootstrap.log"
+          timeout 90s "$GODOT_BIN" --headless --path "$PROJECT_PATH" --verbose 2>&1 | tee "$RUNNER_TEMP/exploration-prototype.log"
+          grep -F "VOXEL_EXPLORATION_PROTOTYPE: PASS" "$RUNNER_TEMP/exploration-prototype.log"
 
       - name: Descargar plantillas oficiales de Android Godot 4.8
         shell: bash
@@ -106,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$PROJECT_PATH/build"
-          APK_PATH="$GITHUB_WORKSPACE/$PROJECT_PATH/build/juego-android-gradle-debug.apk"
+          APK_PATH="$GITHUB_WORKSPACE/$PROJECT_PATH/build/juego-android-exploration-debug.apk"
           timeout 20m "$GODOT_BIN" --headless --path "$PROJECT_PATH" \
             --export-debug "Android Gradle Debug" "$APK_PATH"
           test -s "$APK_PATH"
@@ -115,13 +115,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 "$PROJECT_PATH/tools/verify_android_libraries.py" --project "$PROJECT_PATH" --apk "$PROJECT_PATH/build/juego-android-gradle-debug.apk"
+          python3 "$PROJECT_PATH/tools/verify_android_libraries.py" --project "$PROJECT_PATH" --apk "$PROJECT_PATH/build/juego-android-exploration-debug.apk"
 
       - name: Verificar alineación, target SDK y compresión de bibliotecas
         shell: bash
         run: |
           set -euo pipefail
-          APK="$PROJECT_PATH/build/juego-android-gradle-debug.apk"
+          APK="$PROJECT_PATH/build/juego-android-exploration-debug.apk"
           "$ANDROID_HOME/build-tools/36.1.0/zipalign" -c -P 16 -v 4 "$APK"
           APKANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -path "*/bin/apkanalyzer" -print -quit)"
           test -n "$APKANALYZER"
@@ -155,18 +155,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK="$PROJECT_PATH/build/juego-android-gradle-debug.apk"
+          APK="$PROJECT_PATH/build/juego-android-exploration-debug.apk"
           (cd "$(dirname "$APK")" && sha256sum "$(basename "$APK")" > "$(basename "$APK").sha256")
           cat > "$PROJECT_PATH/build/INSTRUCCIONES.txt" <<'EOF'
-          Juego — APK DEBUG de la estructura inicial de producción
+          Juego — APK DEBUG del prototipo de exploración
 
-          No es una versión jugable ni una publicación final.
+          Es un prototipo de exploración y no es una versión final.
+          Desinstala la build DEBUG anterior antes de instalar esta: CI genera una clave temporal distinta en cada ejecución.
           Incluye Godot 4.8 y Voxel Tools GDExtension v1.7x.
           Arquitecturas de esta build de pruebas: ARM64-v8a y x86_64.
           Exportación Gradle; Android target SDK 36; bibliotecas nativas sin comprimir.
 
-          La escena inicial no tiene cámara, terreno, interfaz ni mecánicas.
-          Su único objetivo visible es comprobar que la aplicación arranca y carga Voxel Tools.
+          Incluye terreno procedural con césped, tierra y piedra, cámara en primera persona y controles táctiles.
+          No incluye colonia, construcción, economía, agua ni sistemas de gestión.
           EOF
 
       - name: Habilitar permisos KVM para el emulador
@@ -200,10 +201,10 @@ jobs:
       - name: Publicar APK DEBUG
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: juego-android-production-debug
+          name: juego-android-exploration-debug
           path: |
-            game/build/juego-android-gradle-debug.apk
-            game/build/juego-android-gradle-debug.apk.sha256
+            game/build/juego-android-exploration-debug.apk
+            game/build/juego-android-exploration-debug.apk.sha256
             game/build/INSTRUCCIONES.txt
           if-no-files-found: error
           compression-level: 0

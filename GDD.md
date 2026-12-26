@@ -1,8 +1,8 @@
 # GDD — Documento de diseño del videojuego
 
-> **Estado del proyecto:** definición inicial / preproducción.  
+> **Estado del proyecto:** preproducción; prototipo de exploración Android en desarrollo.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 2.0  
+> **Versión del documento:** 2.1  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -254,6 +254,38 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [TERMINADO] | Estructura técnica inicial de producción en `game/` compilada y verificada: carga de Voxel Tools, APK Gradle, compatibilidad ELF/ZIP 16 KB, target SDK 36 e instalación/arranque en emulador Android x86_64 de páginas de 16 KB. | GitHub Actions 51875475008; artifact 17882783474; SHA-256 `072f618765e7eb065cecb01446aae51d3774efc68dd1da1155e55817b207abd9`. |
 | 2026-12-25 | [PROPUESTA] | Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción; rendimiento a escala aún pendiente de perfilado. | Recomendación técnica tras pruebas CI y teléfono ARM64 físico. |
 | 2026-12-25 | [TERMINADO] | La APK DEBUG de producción se instaló y abrió correctamente en el teléfono Android físico del director; la escena gris corresponde a la estructura vacía y no a un fallo de arranque. | Confirmación del director en el chat, artifact 17882783474. |
+| 2026-12-25 | [APROBADO] | Primer prototipo Android de exploración: mundo voxel procedural visible, primera persona, joystick virtual izquierdo y mirada por arrastre derecho; sin sistemas de colonia ni gestión. | Aprobación explícita del director en el chat. |
+
+
+## 25. Prototipo de exploración en primera persona para Android
+
+**[APROBADO] Alcance autorizado por el director el 2026-12-25**
+- Escena de mundo voxel visible dentro de `game/`.
+- Relieve procedural por bloques con capas iniciales de césped, tierra y piedra.
+- Jugador con cámara en primera persona, movimiento básico y colisiones con el terreno.
+- Android: joystick virtual en el lado izquierdo y arrastre en el lado derecho para mirar.
+- Iluminación y materiales sencillos para distinguir el terreno.
+- Nueva APK Android para prueba en el teléfono físico del director.
+
+**[EN DESARROLLO] Implementación técnica**
+- `VoxelTerrain`, `VoxelMesherBlocky` y `VoxelBlockyLibrary` con aire, césped, tierra y piedra.
+- `VoxelGeneratorScript` con FastNoiseLite, semilla fija y canal `TYPE`; el generador no accede al SceneTree desde los hilos de Voxel Tools.
+- `VoxelViewer` unido a la cámara y generación de colisiones en chunks cercanos.
+- `CharacterBody3D`, cápsula de colisión y `Camera3D`.
+- HUD táctil vectorial, sin texturas ni dependencia adicional.
+- Renderizador Mobile configurado solo para evaluar este prototipo Android; no constituye una selección definitiva.
+
+**Criterios de validación**
+- Carga de Voxel Tools y creación de los recursos del terreno y jugador.
+- Procesado del área inicial.
+- Lecturas de muestra que confirman los IDs de césped, tierra y piedra.
+- Arranque headless satisfactorio en CI y escena abierta en Android.
+- Exportación Gradle y verificaciones ELF/ZIP y páginas de 16 KB.
+
+**Fuera de alcance:** colonos, edificios, economía, recursos, agua, construcción, excavación, guardado, inventario, progresión y objetivos. El tamaño final del mundo, renderizador definitivo, versión mínima de Android y objetivos de rendimiento siguen pendientes. Los parámetros de relieve y controles son iniciales y provisionales.
+
+Investigación: [docs/INVESTIGACION_PROTOTIPO_EXPLORACION_ANDROID.md](docs/INVESTIGACION_PROTOTIPO_EXPLORACION_ANDROID.md).
+
 
 ---
 
