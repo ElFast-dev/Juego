@@ -217,33 +217,73 @@ func _run_mobile_controls_smoke_test() -> bool:
 	test_player.set("_touch_hud", hud)
 
 	var short_tap_places := bool(
-		test_player.call("_is_valid_placement_tap", 0.12, false, false, true)
+		test_player.call("_is_valid_placement_tap", 0.12, false)
 	)
 	var interrupted_break_cancels := not bool(
-		test_player.call("_is_valid_placement_tap", 0.35, false, false, true)
+		test_player.call("_is_valid_placement_tap", 0.35, false)
 	)
-	var movement_tap_cancels := not bool(
-		test_player.call("_is_valid_placement_tap", 0.12, false, true, true)
+	var drag_never_places := not bool(
+		test_player.call("_is_valid_placement_tap", 0.12, true)
 	)
-	var airborne_tap_cancels := not bool(
-		test_player.call("_is_valid_placement_tap", 0.12, false, false, false)
+
+	# El clasificador distingue un arrastre de cámara de una pulsación quieta.
+	var one_finger_drag_looks := bool(
+		test_player.call("_should_convert_interaction_drag_to_camera", 24.0, false)
 	)
+	var second_finger_keeps_interaction := not bool(
+		test_player.call("_should_convert_interaction_drag_to_camera", 24.0, true)
+	)
+
+	# Con otro dedo girando la cámara, el cursor de edición sigue al dedo original
+	# y no toma posesión de la cámara.
 	test_player.set("_interaction_active", true)
 	test_player.set("_interaction_touch_id", 4)
+	test_player.set("_interaction_start_position", Vector2(500.0, 500.0))
+	test_player.set("_interaction_screen_position", Vector2(500.0, 500.0))
 	test_player.set("_look_touch_id", 7)
-	test_player.call("_restore_camera_control_after_touch_release", 7)
-	var camera_recovered := int(test_player.get("_look_touch_id")) == 4
+	var interaction_drag := InputEventScreenDrag.new()
+	interaction_drag.index = 4
+	interaction_drag.position = Vector2(525.0, 500.0)
+	interaction_drag.screen_relative = Vector2(25.0, 0.0)
+	test_player.call("_handle_drag", interaction_drag)
+	var interaction_kept := bool(test_player.get("_interaction_active"))
+	var cursor_followed := test_player.get("_interaction_screen_position") == Vector2(525.0, 500.0)
+	var camera_pointer_separate := int(test_player.get("_look_touch_id")) == 7
+
+	# Al levantar el dedo de cámara, no se reasigna la cámara al dedo que mina.
+	var look_release := InputEventScreenTouch.new()
+	look_release.index = 7
+	look_release.pressed = false
+	test_player.call("_handle_touch", look_release)
+	var camera_not_reassigned := (
+		int(test_player.get("_look_touch_id")) == -1
+		and bool(test_player.get("_interaction_active"))
+		and int(test_player.get("_interaction_touch_id")) == 4
+	)
+
+	# Tener el joystick y el salto activos no invalida un toque de construcción.
+	test_player.set("_move_touch_id", 5)
+	test_player.set("_jump_touch_id", 6)
+	test_player.set("_jump_requested", true)
+	var building_while_moving_or_jumping := bool(
+		test_player.call("_is_valid_placement_tap", 0.12, false)
+	)
 	test_player.set("_interaction_active", false)
 	if (
 		not short_tap_places
 		or not interrupted_break_cancels
-		or not movement_tap_cancels
-		or not airborne_tap_cancels
-		or not camera_recovered
+		or not drag_never_places
+		or not one_finger_drag_looks
+		or not second_finger_keeps_interaction
+		or not interaction_kept
+		or not cursor_followed
+		or not camera_pointer_separate
+		or not camera_not_reassigned
+		or not building_while_moving_or_jumping
 	):
 		test_player.free()
 		hud.free()
-		_fail("Las protecciones de toque y recuperación de cámara no superan la prueba.")
+		_fail("La separación de gestos, multitáctil o colocación en movimiento no supera la prueba.")
 		return false
 
 	print("VOXEL_INPUT_GESTURE_REGRESSIONS: PASS")
@@ -421,7 +461,6 @@ func _run_block_interaction_smoke_test(
 	if original_break_id != 3:
 		_fail("La muestra seleccionada para rotura no es piedra.")
 		return false
-	var covers_before := int(player.call("get_active_break_cover_count"))
 	var break_editable := bool(player.call("_is_voxel_editable", break_position))
 	var break_protected := bool(player.call("_voxel_overlaps_player_protection", break_position))
 	print(
@@ -433,7 +472,6 @@ func _run_block_interaction_smoke_test(
 	)
 	var broke := bool(player.call("try_break_voxel_at", break_position))
 	var break_result_immediate := int(tool.call("get_voxel", break_position))
-	var covers_after := int(player.call("get_active_break_cover_count"))
 	var break_result_after := break_result_immediate
 	for attempt in range(5):
 		if break_result_after == 0:
@@ -444,18 +482,13 @@ func _run_block_interaction_smoke_test(
 	print(
 		"VOXEL_BREAK_DIAGNOSTIC after: broke=", broke,
 		" immediate_id=", break_result_immediate,
-		" post_frame_id=", break_result_after,
-		" covers_before=", covers_before,
-		" covers_after=", covers_after
+		" post_frame_id=", break_result_after
 	)
 	tool.call("set_voxel", break_position, original_break_id)
 	if not broke or break_result_after != 0:
 		_fail("La prueba de rotura no convirtió el bloque en aire; revisa VOXEL_BREAK_DIAGNOSTIC.")
 		return false
-	if covers_after <= covers_before:
-		_fail("La rotura no creó la cobertura visual temporal.")
-		return false
-	print("VOXEL_BREAK_VISUAL_COVER: PASS")
+	print("VOXEL_BREAK_NO_GREEN_OVERLAY: PASS")
 
 	# El bloque de césped sobre el que aparece el jugador no debe poder retirarse:
 	# su eliminación podría dejar al cuerpo sin apoyo mientras se actualiza el collider.
@@ -499,6 +532,25 @@ func _run_block_interaction_smoke_test(
 	if not placed or placed_id != 1:
 		_fail("La prueba de colocación no creó césped (ID 1).")
 		return false
+
+	# Durante un salto se puede colocar un bloque bajo los pies; la protección
+	# de rotura no debe extenderse al volumen de colocación.
+	var underfoot_position := Vector3i(1, surface + 1, 1)
+	var underfoot_original_id := int(tool.call("get_voxel", underfoot_position))
+	var original_airborne_test_position := player.global_position
+	player.global_position = Vector3(1.5, float(surface + 2) + 0.06, 1.5)
+	var underfoot_body_overlap := bool(
+		player.call("_voxel_overlaps_player_body", underfoot_position)
+	)
+	var underfoot_placed := bool(player.call("try_place_voxel_at", underfoot_position))
+	var underfoot_placed_id := int(tool.call("get_voxel", underfoot_position))
+	if underfoot_placed:
+		tool.call("set_voxel", underfoot_position, underfoot_original_id)
+	player.global_position = original_airborne_test_position
+	if underfoot_original_id != 0 or underfoot_body_overlap or not underfoot_placed or underfoot_placed_id != 1:
+		_fail("No se pudo construir debajo del jugador durante la prueba de salto.")
+		return false
+	print("VOXEL_PLACE_UNDER_AIRBORNE_PLAYER: PASS")
 
 	print("VOXEL_BLOCK_INTERACTION: PASS")
 	print("Raycast voxel, alcance de 8 bloques, cara adyacente, rotura, césped y protecciones verificados.")

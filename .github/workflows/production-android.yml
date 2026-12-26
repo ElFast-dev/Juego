@@ -69,8 +69,13 @@ jobs:
           grep -F "VOXEL_MOBILE_CONTROLS: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           grep -F "VOXEL_INPUT_GESTURE_REGRESSIONS: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           grep -F "VOXEL_BLOCK_INTERACTION: PASS" "$RUNNER_TEMP/exploration-prototype.log"
-          grep -F "VOXEL_BREAK_VISUAL_COVER: PASS" "$RUNNER_TEMP/exploration-prototype.log"
+          grep -F "VOXEL_BREAK_NO_GREEN_OVERLAY: PASS" "$RUNNER_TEMP/exploration-prototype.log"
+          grep -F "VOXEL_PLACE_UNDER_AIRBORNE_PLAYER: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           grep -F "VOXEL_PLAYER_SUPPORT_PROTECTION: PASS" "$RUNNER_TEMP/exploration-prototype.log"
+          if grep -Eq "_create_temporary_break_cover|BREAK_COVER_SCALE|BREAK_COVER_RENDER_FRAMES|_temporary_break_covers" "$PROJECT_PATH/scripts/first_person_player.gd"; then
+            echo "La cubierta verde temporal no debe volver al código."
+            exit 1
+          fi
           grep -F "VOXEL_EDITED_TERRAIN_MESHES: PASS" "$RUNNER_TEMP/exploration-prototype.log"
           grep -F "VOXEL_EXPLORATION_PROTOTYPE: PASS" "$RUNNER_TEMP/exploration-prototype.log"
 
