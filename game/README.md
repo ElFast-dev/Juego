@@ -1,6 +1,6 @@
 # Proyecto de producción
 
-**Estado:** [EN DESARROLLO] — prototipo de exploración voxel en primera persona para Android.
+**Estado:** [TERMINADO] — prototipo técnico de exploración Android validado en CI y teléfono físico. El desarrollo del juego de gestión aún no ha comenzado.
 
 El proyecto principal está en este directorio y permanece separado de `prototypes/voxel_android/`, la prueba técnica histórica.
 
@@ -13,7 +13,7 @@ El proyecto principal está en este directorio y permanece separado de `prototyp
 - Arquitecturas ARM64-v8a y x86_64 para pruebas.
 - Renderizador Mobile como configuración provisional del prototipo, no decisión definitiva del producto.
 
-## Alcance implementado en desarrollo
+## Alcance implementado y validado
 
 - Terreno voxel procedural de bloques con capas de césped, tierra y piedra.
 - `VoxelMesherBlocky` y biblioteca de modelos con cuatro IDs (aire + tres materiales).
@@ -77,4 +77,4 @@ El ZIP del artefacto pasó `unzip -t`; el checksum incluido se comprobó con `sh
 
 **Antes de instalar:** desinstala la build DEBUG anterior, ya que cada ejecución de CI usa una clave de firma temporal diferente. La operación elimina los datos de esa instalación.
 
-La validación física anterior del director confirmó el spawn y el movimiento. El botón de salto y la carga visual de esta nueva build todavía deben probarse en el teléfono físico.
+El director confirmó que probó esta build en su teléfono Android y que funcionan correctamente la aparición, el movimiento, la carga completa del terreno antes de mostrarlo, el botón de salto y el HUD sin rótulos. La validación física del prototipo de exploración queda cerrada; el rendimiento sostenido todavía no está medido.
