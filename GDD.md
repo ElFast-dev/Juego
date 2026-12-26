@@ -1,8 +1,8 @@
 # GDD — Documento de diseño del videojuego
 
-> **Estado del proyecto:** preproducción; prototipo de exploración Android operativo; corrección de minería a corta distancia y escala del personaje en validación automatizada; prueba física pendiente; desarrollo del juego de gestión aún no iniciado.  
+> **Estado del proyecto:** preproducción; prototipo de exploración Android operativo; corrección de minería a corta distancia y escala física de 1,85 m verificadas en CI y emulador Android; validación física pendiente; desarrollo del juego de gestión aún no iniciado.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 3.8  
+> **Versión del documento:** 3.9  
 > **Última actualización:** 2026-12-26  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -650,11 +650,15 @@ El informe comparativo y las fuentes de diseño se registran en [docs/INVESTIGAC
 - El rayo de Voxel Tools continúa trabajando en coordenadas mundiales y entrega la distancia hasta la superficie impactada; la dificultad de corta distancia procedía de la protección local demasiado amplia, no de un alcance mínimo impuesto por el raycast.
 - Mantener la pulsación debe permitir una secuencia de bloques: al desaparecer el primero, el rayo vuelve a encontrar el siguiente bloque de la línea y empieza su temporizador de rotura.
 
-**[EN DESARROLLO] Pruebas nuevas**
-- Comprobar que la cápsula de la escena mide 1,85 m y coincide con la constante de movimiento.
-- Comprobar que un bloque adyacente a 0,5 m del eje del jugador queda fuera de la cápsula y se puede romper.
-- Mantener una interacción simulada a través de dos bloques contiguos: el primero debe pasar a aire, el rayo debe avanzar al segundo y el segundo debe romperse sin cancelar el contacto.
-- Comprobar que el bloque inmediatamente bajo los pies sigue protegido y que se puede colocar bajo el jugador cuando salta.
-- La CI y el emulador Android confirman la lógica; la sensación final de minería a corta distancia requiere prueba en el teléfono físico del director.
+**[TERMINADO] Pruebas de regresión — 2026-12-26**
+- La cápsula física de la escena y la altura del controlador coinciden en **1,85 m**, con radio de 0,34 m.
+- El bloque de prueba situado a **0,5 m** del eje del personaje queda fuera de la cápsula real y se puede seleccionar/romper sin alejarse.
+- En una misma interacción mantenida, el primer bloque pasa a aire, el rayo avanza al segundo bloque y el segundo también se rompe sin levantar el dedo.
+- El bloque que sostiene los pies continúa protegido; la colocación bajo el jugador durante un salto sigue siendo válida.
+- GitHub Actions [run #34](https://github.com/ElFast-dev/Juego/actions/runs/51912484162), commit `b21c1e7fb51deadfc9d638225ebc51d196d098c1`: ambos trabajos terminaron con `success`. Pasaron los marcadores `VOXEL_PLAYER_SCALE_1_85M: PASS`, `VOXEL_CLOSE_RANGE_BREAK: PASS`, `VOXEL_CONTINUOUS_BREAK_SEQUENCE: PASS`, `VOXEL_PLAYER_SUPPORT_PROTECTION: PASS` y `VOXEL_PLACE_UNDER_AIRBORNE_PLAYER: PASS`.
+- El emulador Android API 36 x86_64 con páginas de 16 KB instaló y arrancó la misma APK. La validación estática ARM64 y la exportación Gradle sin comprimir también pasaron.
+- Artefacto APK DEBUG: `juego-android-exploration-debug`, ID `17898760804`, archivo `juego-android-exploration-debug.apk`, tamaño **171.163.307 bytes**, SHA-256 `1b718109deaedefc1271ef588138a58aa84305a023e12383a8b2454ba796139a`. Retención hasta el **25 de enero de 2027**. El ZIP y el checksum interno se verificaron localmente; `unzip -t` no encontró errores y `sha256sum -c` devolvió `OK`.
+
+**Pendiente:** el director debe confirmar en su teléfono que puede romper bloques pegados al cuerpo y picar varios bloques consecutivos sin volver a levantar el dedo. La prueba de emulador no sustituye esa validación táctil física.
 
 Investigación técnica: [docs/INVESTIGACION_ROTURA_CORTA_DISTANCIA.md](docs/INVESTIGACION_ROTURA_CORTA_DISTANCIA.md).

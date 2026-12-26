@@ -69,17 +69,17 @@ La CI comprueba el arranque headless, la separación entre dedo de edición y de
 Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **Desinstala la build DEBUG anterior antes de instalar una nueva**, ya que se reutiliza el identificador provisional `org.elfast.juego.dev` y Android no admite actualizar entre claves diferentes. Esta operación elimina los datos de esa instalación.
 
 
-### APK DEBUG vigente — revisión de controles táctiles
+### APK DEBUG vigente — corrección de minería cercana
 
-La ejecución [GitHub Actions #30](https://github.com/ElFast-dev/Juego/actions/runs/51909599223) completó ambos trabajos con `success`.
+La ejecución [GitHub Actions #34](https://github.com/ElFast-dev/Juego/actions/runs/51912484162) completó ambos trabajos con `success`.
 
-- Artefacto: `juego-android-exploration-debug` (ID `17896704342`).
+- Artefacto: `juego-android-exploration-debug` (ID `17898760804`).
 - Archivo: `juego-android-exploration-debug.apk`.
-- Tamaño: **171.159.415 bytes**.
-- SHA-256: `2aee29e1243d3831983d64cdd95495f17948af0000ce42bf284f042060b5fb97`.
+- Tamaño: **171.163.307 bytes**.
+- SHA-256: `1b718109deaedefc1271ef588138a58aa84305a023e12383a8b2454ba796139a`.
 - ABI ARM64-v8a y x86_64; target SDK 36; bibliotecas nativas sin compresión y ELF compatibles con 16 KB.
 - Retención hasta el **25 de enero de 2027**.
 
-La CI headless confirmó la interacción táctil y el emulador Android API 36 x86_64 de 16 KB instaló y abrió la APK. El checksum se verificó con `sha256sum -c`; el ZIP y el APK pasaron `unzip -t`. La validación física en el teléfono del director sigue pendiente.
+La CI headless confirmó la cápsula de 1,85 m, minería a 0,5 m del eje del jugador, rotura consecutiva de dos bloques en una misma pulsación y protección del bloque de apoyo. El emulador Android API 36 x86_64 con páginas de 16 KB instaló y arrancó la misma APK. El ZIP pasó `unzip -t` y el checksum incluido se verificó con `sha256sum -c`.
 
-**Instalación:** desinstala la APK DEBUG anterior antes de instalar esta, ya que cada ejecución de CI usa una clave de firma temporal distinta.
+**Instalación:** desinstala la APK DEBUG anterior antes de instalar esta, ya que cada ejecución de CI usa una clave de firma temporal distinta. La validación táctil física sigue pendiente.
