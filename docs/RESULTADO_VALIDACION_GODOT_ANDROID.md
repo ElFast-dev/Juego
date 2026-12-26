@@ -105,32 +105,47 @@ Esta validación es estática y no ejecuta el APK en Android ARM64. El runner no
 
 ## Entrega del APK en el chat
 
-Se añadió `actions/upload-artifact@v4.6.2`, fijada por SHA, para publicar después de una prueba de emulador satisfactoria:
+Se añadió `actions/upload-artifact@v4.6.2`, fijada por SHA, para publicar tres archivos después de las comprobaciones estáticas y antes de iniciar el emulador:
 - `voxel-android-gradle-debug.apk`.
 - `voxel-android-gradle-debug.apk.sha256`.
 - `voxel-android-install.txt`.
 
-La retención es de 30 días. La APK de la ejecución 51869131034 mantiene la escena abierta en Android después de ejecutar el test, para que el terreno generado pueda observarse en el teléfono. En Linux headless el test sigue cerrándose automáticamente. El workflow actualizado 51869723289 adelanta la subida del artefacto a después de las verificaciones estáticas y antes del emulador, para que no sea necesario esperar a que termine el arranque.
+La retención es de 30 días. El APK se publica antes de la ejecución del emulador, de modo que la descarga no depende de la duración o disponibilidad de esa máquina virtual. La escena permanece visible en Android después del smoke test; en Linux headless el test termina automáticamente.
 
+## Primera APK publicada (histórica)
 
-## APK descargada y verificada para el teléfono físico
+La ejecución [51869131034](https://github.com/ElFast-dev/Juego/actions/runs/51869131034) completó todos sus jobs y publicó el artefacto ID `17881177388`. Su APK tenía SHA-256 `a5aedc58719f7673ed4104ec759e9545b2133eb2f8e02d7ad42fd6efbf64710f`. Esta entrega se conserva como registro histórico; no es la APK vigente descrita a continuación.
 
-Workflow satisfactorio: https://github.com/ElFast-dev/Juego/actions/runs/51869131034
+## APK vigente descargada y verificada
 
-Artefacto GitHub:
-- ID: `17881177388`.
+La ejecución más reciente completada al actualizar este informe es [51869723289](https://github.com/ElFast-dev/Juego/actions/runs/51869723289), con ambos jobs en `success`.
+
+Resultados confirmados:
+- El runner ARM64 informó `aarch64`.
+- Las bibliotecas Android ARM64 debug/release pasaron la comprobación ELF de 16 KB con `p_align=0x4000`.
+- El APK Android contiene las ABI `arm64-v8a` y `x86_64`.
+- Las seis bibliotecas nativas incluidas en el APK Gradle pasaron la comprobación ELF de 16 KB.
+- Las seis bibliotecas nativas están sin compresión.
+- El APK Gradle pasó `zipalign -c -P 16 -v 4` y declara target SDK 36.
+- El emulador Android API 36 confirmó páginas de 16 KB (`getconf PAGE_SIZE = 16384`), instaló la APK y completó el smoke test con `VOXEL_ANDROID_EMULATOR_TEST: PASS`.
+
+Artefacto:
+- ID: `17881182669`.
 - Nombre: `voxel-android-test-apk`.
-- Retención hasta: 2027-01-25.
+- Retención hasta: 25 de enero de 2027.
 - Archivo principal: `voxel-android-gradle-debug.apk`.
 - Tamaño: 171130378 bytes.
-- SHA-256: `a5aedc58719f7673ed4104ec759e9545b2133eb2f8e02d7ad42fd6efbf64710f`.
+- SHA-256: `126a5ed9e8f2220e4135a30b6fb5b4cb435dcc14201f56c15b7cbc31a928f7b9`.
 
-Se descargó el artefacto ZIP, se extrajo el APK al entorno de trabajo y se comparó el hash publicado con el archivo extraído. El APK incluye las bibliotecas de las arquitecturas `arm64-v8a` y `x86_64`.
+El artefacto se descargó y extrajo. El hash publicado dentro del archivo `.sha256` coincidió con el APK. Para la copia adjunta en el chat se normalizó además el nombre relativo del archivo checksum y se verificó de nuevo con `sha256sum -c`.
 
-El smoke test en Android ya no cierra la aplicación al terminar: deja la escena del terreno voxel abierta para observación manual.
+## Corrección del archivo checksum
 
-## Estado final de esta fase
+Al probar la estructura del artefacto se detectó que el sidecar `.sha256` se generaba con una ruta interna del repositorio, que no existe al extraer el ZIP. La generación se corrigió en el commit [71f3fe5](https://github.com/ElFast-dev/Juego/commit/71f3fe566eba16be957db879fd3abd3d6726f56c), para escribir solo el nombre del APK. La ejecución de CI [51870598047](https://github.com/ElFast-dev/Juego/actions/runs/51870598047) estaba en curso al actualizar este documento; la corrección ya se comprobó localmente, pero su validación en el nuevo artefacto queda pendiente de que termine esa ejecución.
+
+## Estado de esta fase
 
 **[TERMINADO]** CI ARM64 estático y emulador Android x86_64 de 16 KB.  
-**[TERMINADO]** Entrega del APK universal en el chat, hash verificado.  
+**[TERMINADO]** APK universal de la ejecución 51869723289, descargada y verificada.  
+**[EN DESARROLLO]** Validación de la corrección del sidecar en la ejecución 51870598047.  
 **[EN DESARROLLO]** Instalación y prueba del APK en un teléfono físico ARM64.
