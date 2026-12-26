@@ -1,6 +1,6 @@
 # Validación del APK en un teléfono Android físico
 
-**Estado:** [EN DESARROLLO]  
+**Estado:** [TERMINADO] — instalación y arranque ARM64 físico completados según el reporte del director.  
 **Objetivo:** comprobar el runtime ARM64 real de Godot 4.8 + Voxel Tools GDExtension v1.7x.
 
 ## APK que debe utilizarse
@@ -53,3 +53,21 @@ Es una compilación DEBUG de prueba, no una versión final ni una app publicada 
 Indica si se instaló, si abrió, si aparece el terreno, el modelo de teléfono y versión Android si los conoces, y cualquier mensaje de error. No hace falta preparar registros técnicos: el equipo de desarrollo investigará cualquier fallo.
 
 La prueba x86_64 en emulador y la comprobación estática ARM64 en CI ya están superadas. Esta prueba física confirma la carga de las bibliotecas ARM64 en hardware real.
+
+
+## Resultado de la prueba física
+
+**[TERMINADO]** El director confirmó que instaló y abrió esta APK en su teléfono Android físico sin cierres ni fallos reportados.
+
+Observación de pantalla:
+- En la parte inferior se ve una superficie blanca.
+- En la parte superior se ve un fondo gris.
+
+Esta apariencia coincide con la escena de diagnóstico actual:
+- El script usa `VoxelGeneratorFlat` con altura `0.0` y tipo sólido `1`, por lo que genera una superficie plana.
+- Se crea un `VoxelBlockyModelCube` sin configurar un atlas de texturas ni un material personalizado.
+- El archivo `project.godot` no define un `WorldEnvironment`. En Godot 4.8 el color de limpieza predeterminado del viewport es `Color(0.3, 0.3, 0.3, 1)`, que aparece gris. Referencia: https://docs.godotengine.org/en/4.8/classes/class_projectsettings.html
+
+Por ello, la superficie clara y el fondo gris son coherentes con el prototipo sin acabado visual, y no indican por sí solos un fallo de renderizado. No se ha recibido una captura de pantalla ni se conocen el modelo del teléfono y la versión de Android.
+
+Esta prueba confirma el arranque ARM64 básico en ese dispositivo. No mide FPS, memoria, temperatura, consumo de batería ni confirma el tamaño de página de memoria del teléfono.
