@@ -1,7 +1,8 @@
-@tool
-extends VoxelGeneratorScript
-## Generador procedural de relieve. Estos métodos no acceden al SceneTree.
+extends RefCounted
+## Construye bloques de datos voxel deterministas en el hilo principal.
+## Se usa en un parche finito; no hereda de VoxelGeneratorScript.
 
+const BLOCK_SIZE := 16
 const CHANNEL_TYPE := 0
 const AIR := 0
 const GRASS := 1
@@ -14,48 +15,41 @@ const DIRT_DEPTH := 3
 var _noise: FastNoiseLite
 
 
-func _init() -> void:
-	_noise = FastNoiseLite.new()
-	_noise.seed = 24681357
-	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	_noise.frequency = 0.018
-	_noise.fractal_octaves = 3
-	_noise.fractal_gain = 0.45
+func _init(noise: FastNoiseLite) -> void:
+	_noise = noise
 
 
 func get_surface_height(x: int, z: int) -> int:
-	return BASE_HEIGHT + roundi(_noise.get_noise_2d(float(x), float(z)) * HEIGHT_AMPLITUDE)
+	return BASE_HEIGHT + roundi(
+		_noise.get_noise_2d(float(x), float(z)) * HEIGHT_AMPLITUDE
+	)
 
 
-func _get_used_channels_mask() -> int:
-	return 1 << CHANNEL_TYPE
+func populate_block(buffer: Object, block_position: Vector3i) -> void:
+	buffer.call("create", BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE)
+	buffer.call("fill", AIR, CHANNEL_TYPE)
 
-
-func _generate_block(out_buffer: VoxelBuffer, origin_in_voxels: Vector3i, lod: int) -> void:
-	out_buffer.fill(AIR, CHANNEL_TYPE)
-	if lod != 0:
-		return
-
-	var size := out_buffer.get_size()
-	var min_surface := BASE_HEIGHT - HEIGHT_AMPLITUDE
-	var max_surface := BASE_HEIGHT + HEIGHT_AMPLITUDE
-	if origin_in_voxels.y > max_surface:
-		return
-	if origin_in_voxels.y + size.y <= min_surface - DIRT_DEPTH:
-		out_buffer.fill(STONE, CHANNEL_TYPE)
-		return
-
-	for z in range(size.z):
-		var world_z := origin_in_voxels.z + z
-		for x in range(size.x):
-			var world_x := origin_in_voxels.x + x
+	for local_z in range(BLOCK_SIZE):
+		var world_z := block_position.z * BLOCK_SIZE + local_z
+		for local_x in range(BLOCK_SIZE):
+			var world_x := block_position.x * BLOCK_SIZE + local_x
 			var surface := get_surface_height(world_x, world_z)
-			var solid_height := clampi(surface - origin_in_voxels.y + 1, 0, size.y)
-			for y in range(solid_height):
-				var world_y := origin_in_voxels.y + y
+			for local_y in range(BLOCK_SIZE):
+				var world_y := block_position.y * BLOCK_SIZE + local_y
+				if world_y > surface:
+					continue
+
 				var voxel_type := STONE
 				if world_y == surface:
 					voxel_type = GRASS
 				elif world_y >= surface - DIRT_DEPTH:
 					voxel_type = DIRT
-				out_buffer.set_voxel(voxel_type, x, y, z, CHANNEL_TYPE)
+
+				buffer.call(
+					"set_voxel",
+					voxel_type,
+					local_x,
+					local_y,
+					local_z,
+					CHANNEL_TYPE
+				)

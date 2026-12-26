@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** preproducción; prototipo de exploración Android en desarrollo.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 2.1  
+> **Versión del documento:** 2.2  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -269,7 +269,7 @@ Estas cuestiones no deben resolverse por suposición:
 
 **[EN DESARROLLO] Implementación técnica**
 - `VoxelTerrain`, `VoxelMesherBlocky` y `VoxelBlockyLibrary` con aire, césped, tierra y piedra.
-- `VoxelGeneratorScript` con FastNoiseLite, semilla fija y canal `TYPE`; el generador no accede al SceneTree desde los hilos de Voxel Tools.
+- Constructor `RefCounted` con FastNoiseLite y semilla fija; crea `VoxelBuffer` de 16³ con IDs de césped, tierra y piedra, y los entrega a `VoxelTerrain.try_set_block_data()` dentro del área del visor. El mapa inicial es un parche finito de 48×48×32 vóxeles.
 - `VoxelViewer` unido a la cámara y generación de colisiones en chunks cercanos.
 - `CharacterBody3D`, cápsula de colisión y `Camera3D`.
 - HUD táctil vectorial, sin texturas ni dependencia adicional.

@@ -20,7 +20,7 @@ Permite implementar `_generate_block` y `_get_used_channels_mask`. El buffer de 
 
 Ventajas: permite escribir en canal `TYPE` césped, tierra y piedra según la profundidad, con semilla reproducible y sin dependencias adicionales. Coste: GDScript procesa los vóxeles del bloque y puede ser más lento que el generador nativo; el prototipo limita el cálculo a tres capas y chunks cercanos.
 
-**Decisión para este alcance:** usar `VoxelGeneratorScript` por la necesidad de tres tipos de bloque. La alternativa integrada permanece como opción si el rendimiento resulta insuficiente o se simplifica el terreno a un único material.
+**Decisión inicial, sustituida tras la prueba real:** se intentó `VoxelGeneratorScript` por la necesidad de tres tipos de bloque, pero la CI con Godot 4.8 + Voxel Tools v1.7x no reconoció la clase base GDExtension durante la carga dinámica del script, incluso con `@tool`. La implementación vigente usa buffers de bloque, descrita en la sección 9.
 
 ## Malla, colisiones y jugador
 

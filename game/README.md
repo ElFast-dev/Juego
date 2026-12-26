@@ -27,7 +27,9 @@ No incluye colonos, edificios, economía, recursos, agua, construcción, excavac
 
 ## Investigación técnica
 
-Se compara `VoxelGeneratorNoise2D` con `VoxelGeneratorScript`. El primero es más sencillo pero entrega un único tipo sólido para un heightmap. Se selecciona el segundo para asignar tres IDs de bloque por altura, sin añadir dependencias. Los generadores corren en hilos de Voxel Tools: este script no accede al SceneTree y usa solo datos y ruido.
+El prototipo genera un parche finito de 48×48×32 vóxeles. Cada columna se calcula con FastNoiseLite en el hilo principal; los 18 bloques de 16³ resultantes se cargan mediante `VoxelTerrain.try_set_block_data()`. Esta solución sustituye la subclase dinámica de `VoxelGeneratorScript`, que no se pudo resolver como clase base GDScript durante el arranque con Godot 4.8 + Voxel Tools v1.7x. No es todavía un mundo infinito ni un sistema definitivo de streaming.
+
+Se evaluaron los generadores nativos y `VoxelGeneratorScript`. El generador personalizado no pudo resolverse como clase base GDScript durante la carga dinámica del arranque. Para mantener un prototipo verificable se usa un constructor `RefCounted` que crea `VoxelBuffer` en el hilo principal y los entrega a `VoxelTerrain.try_set_block_data()`. `VoxelGeneratorNoise2D` sigue siendo una alternativa si se acepta una superficie de un solo tipo sólido.
 
 [Informe de investigación](../docs/INVESTIGACION_PROTOTIPO_EXPLORACION_ANDROID.md).
 
