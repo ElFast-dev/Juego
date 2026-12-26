@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 1.3  
+> **Versión del documento:** 1.4  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -379,15 +379,20 @@ La elección de Godot 4.8 como motor definitivo sigue pendiente de la evaluació
 La primera ejecución de ese job, dentro de [workflow 51869037088](https://github.com/ElFast-dev/Juego/actions/runs/51869037088), confirmó:
 - El host CI es nativamente `aarch64`.
 - Se descargó Voxel Tools GDExtension v1.7x y se verificó su SHA-256.
-- Las bibliotecas Android ARM64 debug/release pasan la verificación ELF de 16 KB desde un host ARM64 real; ambas presentan `p_align=0x4000`.
+- Las bibliotecas Android ARM64 debug/release pasan la verificación ELF de 16 KB desde un host ARM64 real; sus segmentos `PT_LOAD` presentan `p_align=0x4000`.
 
-**Límite de esta prueba ARM64:** el job verifica arquitectura y alineación ELF; no ejecuta el APK dentro de Android. El entorno Linux ARM64 de GitHub no ofrece KVM para iniciar Cuttlefish en esta configuración. La prueba de ejecución ARM64 se hará mediante el APK universal en un teléfono Android físico.
+**Límite de esta prueba ARM64:** el job verifica arquitectura y alineación ELF; no ejecuta el APK dentro de Android. La ejecución ARM64 real sigue pendiente en el teléfono físico.
 
-**[EN DESARROLLO]** Se añadió al workflow una publicación de artefacto con el APK Gradle de depuración, un archivo SHA-256 y las instrucciones de instalación. La retención será de 30 días. La primera publicación satisfactoria (workflow 51869131034) se produjo después del test de emulador. El workflow actualizado 51869723289 adelanta la subida a justo después de la exportación y las verificaciones estáticas, antes del emulador, para que el APK esté disponible sin esperar al arranque de la máquina virtual. La acción está fijada a actions/upload-artifact v4.6.2 mediante SHA.
+**[TERMINADO]** El workflow publica un artefacto con el APK Gradle DEBUG, el archivo SHA-256 y las instrucciones de instalación. La carga se realiza después de las comprobaciones ELF/ZIP estáticas y antes de iniciar el emulador, para que la APK esté disponible aunque el emulador tarde en arrancar. La acción `actions/upload-artifact` está fijada a v4.6.2 mediante SHA.
 
-La APK destinada a la prueba manual ya fue publicada desde [workflow 51869131034](https://github.com/ElFast-dev/Juego/actions/runs/51869131034), que completó todos los jobs con resultado success. Artefacto GitHub: `voxel-android-test-apk` (ID 17881177388), retenido hasta el 25 de enero de 2027. El APK descargado en el chat tiene SHA-256 `a5aedc58719f7673ed4104ec759e9545b2133eb2f8e02d7ad42fd6efbf64710f` y tamaño 171.130.378 bytes.
+**[TERMINADO]** La ejecución [51869723289](https://github.com/ElFast-dev/Juego/actions/runs/51869723289) completó los dos jobs con resultado `success`:
+- El emulador Android API 36 confirmó `getconf PAGE_SIZE = 16384`, instaló la APK, ejecutó el smoke test y emitió `VOXEL_ANDROID_EMULATOR_TEST: PASS`.
+- El runner ARM64 informó `aarch64`; las bibliotecas Android de Voxel Tools debug/release para ARM64 y x86_64 pasaron la verificación ELF con `p_align=0x4000`.
+- Las seis bibliotecas nativas incluidas en la APK Gradle (Godot, libc++ y Voxel Tools para ambas ABI) pasaron la verificación ELF de 16 KB y se empaquetaron sin compresión.
 
-**[TERMINADO]** El smoke test deja de cerrar la aplicación automáticamente en Android. Después de validar la generación y edición de un vóxel, la escena permanece abierta mostrando el terreno generado. En Linux headless, la prueba sigue cerrándose automáticamente.
+**[EN DESARROLLO]** Durante la inspección de la descarga se detectó que el archivo `.sha256` contenía una ruta del repositorio que no coincide con la estructura del ZIP descargado. Se corrigió su generación en el commit [71f3fe5](https://github.com/ElFast-dev/Juego/commit/71f3fe566eba16be957db879fd3abd3d6726f56c), haciendo que el checksum use solo el nombre del APK. La nueva ejecución [51870598047](https://github.com/ElFast-dev/Juego/actions/runs/51870598047) estaba en curso al actualizar este documento; la corrección se reprodujo localmente y `sha256sum -c` devolvió `OK`. La validación final de la corrección queda pendiente del artefacto de esa ejecución.
+
+**[TERMINADO]** El smoke test permanece abierto en Android después de validar la generación, lectura y modificación de un vóxel, mostrando el terreno. En Linux headless, la prueba termina automáticamente.
 
 Documento de instalación manual: [docs/VALIDACION_EN_TELEFONO.md](docs/VALIDACION_EN_TELEFONO.md).
 
@@ -399,28 +404,34 @@ Fuentes:
 
 ## 23. APK entregada para validación en teléfono físico
 
-**[TERMINADO]** La ejecución [51869131034](https://github.com/ElFast-dev/Juego/actions/runs/51869131034) finalizó con `success` en los dos jobs:
-- Godot/Voxel Tools en Android API 36 con páginas de 16 KB.
-- Verificación nativa estática ARM64 en un runner `aarch64`.
+**[TERMINADO]** La compilación vigente disponible al actualizar este documento procede de la ejecución [51869723289](https://github.com/ElFast-dev/Juego/actions/runs/51869723289), que finalizó con `success` en los dos jobs.
 
 El log Android confirma:
 - `getconf PAGE_SIZE = 16384`.
-- Instalación ADB correcta (`Success`).
-- Inicialización de Vulkan (`VkInstance` y `VkDevice`).
-- `VOXEL_ANDROID_SMOKE_TEST: PASS`.
+- Instalación ADB correcta.
 - `VOXEL_ANDROID_EMULATOR_TEST: PASS`.
+- Inicialización de Godot/Vulkan completada antes de la comprobación del smoke test.
 
-**[TERMINADO] Entrega del APK**
+El log ARM64 confirma:
+- Host nativo `aarch64`.
+- Bibliotecas Android ARM64 de Voxel Tools debug/release alineadas a 16 KB (`p_align=0x4000`).
+
+**[TERMINADO] APK descargada y verificada**
 - Artefacto GitHub: `voxel-android-test-apk`.
-- Artifact ID: `17881177388`.
+- Artifact ID: `17881182669`.
 - Retención: hasta el 25 de enero de 2027.
+- Workflow: `51869723289`.
 - Archivo: `voxel-android-gradle-debug.apk`.
 - Tamaño: 171.130.378 bytes.
-- SHA-256: `a5aedc58719f7673ed4104ec759e9545b2133eb2f8e02d7ad42fd6efbf64710f`.
+- SHA-256: `126a5ed9e8f2220e4135a30b6fb5b4cb435dcc14201f56c15b7cbc31a928f7b9`.
 - Incluye `arm64-v8a` y `x86_64`.
+- Las seis bibliotecas nativas están sin compresión.
 - Es una compilación DEBUG, no una publicación final.
 
-**[EN DESARROLLO]** El único test funcional pendiente de esta fase es la instalación y ejecución en el teléfono Android ARM64 físico del director. Se debe confirmar que abre y mantiene visible el terreno voxel. La APK que se adjunta en el chat coincide con el SHA-256 anterior.
+La APK se descargó desde el artefacto, se extrajo y su hash se comparó con el contenido del archivo de checksum. Para el archivo entregado en este chat también se preparó un `.sha256` con el nombre de archivo relativo y se verificó con `sha256sum -c`.
 
-El flujo CI se ajustó además para que futuras ejecuciones publiquen el APK justo después de las verificaciones estáticas, sin tener que esperar al emulador.
+**[EN DESARROLLO]** La única validación funcional pendiente de esta fase es instalar y ejecutar la APK en un teléfono Android ARM64 físico, y confirmar que la aplicación abre y mantiene visible el terreno voxel. No se ha recibido todavía el resultado de esa prueba.
 
+La APK de la primera publicación (workflow 51869131034, artifact ID 17881177388) queda como entrega histórica; utiliza el hash anterior y no debe confundirse con el paquete vigente indicado arriba.
+
+**Límite de la decisión técnica:** incluso si la prueba física abre correctamente, esta validación solo confirmará el arranque y el smoke test voxel en ese dispositivo. La medición de rendimiento sostenido, memoria, temperatura y consumo de batería sigue siendo necesaria antes de cerrar una evaluación de producción. La elección definitiva del motor corresponde al director.
