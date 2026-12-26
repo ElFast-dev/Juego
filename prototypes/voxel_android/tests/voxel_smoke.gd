@@ -125,7 +125,11 @@ func _run_smoke_test() -> void:
 
 	print("VOXEL_ANDROID_SMOKE_TEST: PASS")
 	print("Godot 4.8 cargó Voxel Tools; el terreno se generó y un vóxel pudo modificarse.")
-	get_tree().quit(0)
+
+	# En Android dejamos la escena visible para que el director pueda observar el
+	# terreno generado en un teléfono físico. En headless cerramos el proceso para CI.
+	if OS.get_name() != "Android":
+		get_tree().quit(0)
 
 
 func _fail(message: String) -> void:
