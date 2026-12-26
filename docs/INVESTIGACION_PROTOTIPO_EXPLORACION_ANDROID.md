@@ -115,3 +115,8 @@ El botón tiene un área táctil algo mayor que el círculo visible para facilit
 ## 12. Validación física final de carga y controles
 
 El director confirmó el 2026-12-25 que la APK DEBUG del artefacto `17890698238` (workflow `51893144729`) funciona correctamente en su teléfono Android. Quedaron aceptados físicamente el procesamiento del terreno antes de mostrarlo, el botón de salto y la retirada de los textos de ayuda. Esta confirmación complementa las pruebas headless y el emulador Android API 36 x86_64 de 16 KB; no aporta mediciones de FPS, memoria, temperatura o batería.
+
+
+## 13. Cierre de validación física del prototipo
+
+El director confirmó el 2026-12-25 que probó en su teléfono la APK del artefacto `17890698238` y que todo funciona correctamente. Esto incluye la carga del terreno sin mostrar los bloques a medio procesar, el salto táctil y la retirada de los textos de ayuda. El prototipo de exploración queda validado en CI (workflow `51893144729`) y en el dispositivo físico del director. No se han realizado mediciones de FPS, RAM, temperatura o batería.
