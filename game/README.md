@@ -1,6 +1,6 @@
 # Proyecto de producción
 
-**Estado:** [EN DESARROLLO] — estructura técnica inicial, todavía sin funcionalidades jugables.
+**Estado:** [TERMINADO] — base técnica inicial de producción compilada y validada; todavía sin funcionalidades jugables.
 
 Este directorio contiene el proyecto principal de Godot. Está separado deliberadamente de `prototypes/voxel_android/`, que permanece como una prueba técnica histórica e independiente.
 
@@ -55,6 +55,19 @@ En Godot, selecciona el preset **Android Gradle Debug** y exporta. El APK de des
 El preset usa Gradle, SDK objetivo 36 y bibliotecas nativas sin comprimir. El identificador `org.elfast.juego.dev` y el nombre `Juego - Desarrollo` son valores internos provisionales para pruebas; no constituyen el nombre ni el identificador definitivo de publicación.
 
 La CI reproduce la descarga verificada de dependencias, la comprobación de carga del proyecto, la exportación Gradle, la verificación ELF de 16 KB, la alineación del APK y el arranque en un emulador Android x86_64 con páginas de memoria de 16 KB. Publica el APK DEBUG como artefacto de GitHub Actions durante 30 días.
+
+### APK DEBUG validada
+
+La ejecución [GitHub Actions 51875475008](https://github.com/ElFast-dev/Juego/actions/runs/51875475008) pasó todas las etapas, incluida la instalación y el arranque en el emulador Android de 16 KB.
+
+- Artefacto: `juego-android-production-debug` (ID `17882783474`).
+- Archivo: `juego-android-gradle-debug.apk`.
+- Tamaño: **171.127.624 bytes**.
+- SHA-256: `072f618765e7eb065cecb01446aae51d3774efc68dd1da1155e55817b207abd9`.
+- Retención hasta el **25 de enero de 2027**.
+
+Es una build DEBUG de la escena vacía que solo verifica el arranque de Godot y la carga de Voxel Tools. No contiene mecánicas y todavía no se ha validado físicamente esta APK en un teléfono.
+
 
 ## Estructura actual
 

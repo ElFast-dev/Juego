@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 1.8  
+> **Versión del documento:** 1.9  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -252,6 +252,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [APROBADO] | Godot 4.8 estable queda adoptado como motor de producción y Voxel Tools GDExtension v1.7x como tecnología voxel del proyecto; exportación Android Gradle sin compresión nativa como base técnica validada. | Aprobación explícita del director en el chat, tras validación en CI y teléfono ARM64 físico. |
 | 2026-12-25 | [EN DESARROLLO] | Estructura inicial de producción en `game/`, instalador verificable de Voxel Tools, preset Android Gradle y automatización de compilación/validación. | Alcance autorizado explícitamente por el director; commit `3a6dfd3`. |
 | 2026-12-25 | [EN DESARROLLO] | Script POSIX separado para la prueba de instalación y arranque en el emulador; la acción se limita a invocar el archivo para evitar dividir instrucciones multilínea. | Corrección de CI tras inspección de logs; commit `6f5249e`. |
+| 2026-12-25 | [TERMINADO] | Estructura técnica inicial de producción en `game/` compilada y verificada: carga de Voxel Tools, APK Gradle, compatibilidad ELF/ZIP 16 KB, target SDK 36 e instalación/arranque en emulador Android x86_64 de páginas de 16 KB. | GitHub Actions 51875475008; artifact 17882783474; SHA-256 `072f618765e7eb065cecb01446aae51d3774efc68dd1da1155e55817b207abd9`. |
 | 2026-12-25 | [PROPUESTA] | Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción; rendimiento a escala aún pendiente de perfilado. | Recomendación técnica tras pruebas CI y teléfono ARM64 físico. |
 
 ---
@@ -446,17 +447,37 @@ La APK de las publicaciones anteriores (workflow 51869131034 / artifact 17881177
 
 ## 24. Estructura inicial del proyecto de producción
 
-**[EN DESARROLLO]** Se autorizó crear una base de producción independiente en `game/`, sin iniciar el desarrollo de mecánicas ni contenido jugable.
+**[TERMINADO]** Se completó la base técnica inicial de producción en `game/`, separada de `prototypes/voxel_android/`. Este trabajo no implementa mecánicas ni contenido jugable.
 
-Alcance autorizado:
+Alcance completado:
 - Proyecto Godot 4.8 Standard con escena principal vacía.
-- Integración descargable y reproducible de Voxel Tools GDExtension v1.7x, fijada por URL y SHA-256.
+- Instalador reproducible de Voxel Tools GDExtension v1.7x, fijado por URL y SHA-256.
 - Comprobación de que la extensión se carga y registra `VoxelTerrain`.
-- Preset Android Gradle Debug con bibliotecas nativas sin comprimir y SDK objetivo 36.
-- Automatización para exportar el APK, revisar bibliotecas nativas ELF de 16 KB y ejecutar la aplicación en un emulador Android de 16 KB.
-- Script POSIX independiente `game/tools/android_emulator_smoke.sh` para instalar, iniciar y verificar la aplicación dentro del emulador.
-- Conservación de avisos de licencia de Godot y Voxel Tools.
+- Preset Android Gradle Debug con bibliotecas nativas sin comprimir, ETC2/ASTC activo y SDK objetivo 36.
+- Automatización de exportación, comprobación de bibliotecas ELF de 16 KB, alineación del APK e instalación/arranque en emulador Android de 16 KB.
+- Script POSIX independiente `game/tools/android_emulator_smoke.sh`.
+- Avisos de licencia de Godot y Voxel Tools.
 
-Límites: no se incorpora jugador, cámara, terreno, controles, interfaz, edificios, colonos, economía, agua ni otra mecánica. No se selecciona todavía el renderizador, la versión mínima de Android, las arquitecturas de distribución ni los objetivos de rendimiento. El identificador Android usado por la compilación DEBUG es provisional.
+**[TERMINADO] Validación automatizada**
+La ejecución [GitHub Actions 51875475008](https://github.com/ElFast-dev/Juego/actions/runs/51875475008) completó ambos jobs con `success`. Se comprobó:
+- Arranque headless de la escena principal y marcador `VOXEL_PRODUCTION_BOOTSTRAP: PASS`.
+- Bibliotecas Android ARM64 y x86_64 de Voxel Tools con alineación ELF de 16 KB, también desde un runner ARM64.
+- Exportación APK mediante Gradle.
+- Todas las bibliotecas nativas del APK compatibles con 16 KB, sin compresión ZIP; alineación APK correcta y target SDK 36.
+- Instalación y arranque en emulador Android x86_64 con tamaño de página de 16 KB; el log registró `VOXEL_PRODUCTION_ANDROID_EMULATOR_TEST: PASS`.
+
+**[TERMINADO] APK DEBUG de referencia**
+- Artefacto: `juego-android-production-debug`, ID `17882783474`.
+- Archivo: `juego-android-gradle-debug.apk`.
+- Tamaño: **171.127.624 bytes**.
+- SHA-256: `072f618765e7eb065cecb01446aae51d3774efc68dd1da1155e55817b207abd9`.
+- Incluye ARM64-v8a y x86_64.
+- Retención del artefacto GitHub Actions hasta el **25 de enero de 2027**.
+- Es una compilación DEBUG de la estructura vacía; no es una versión jugable ni una publicación final.
+
+**Límites que siguen vigentes**
+No se incorpora jugador, cámara, terreno, controles, interfaz, edificios, colonos, economía, agua ni otra mecánica. El renderizador, la versión mínima de Android, las arquitecturas definitivas de distribución y los objetivos de rendimiento siguen pendientes. El identificador Android `org.elfast.juego.dev` es provisional.
+
+La prueba en emulador no sustituye la instalación de esta nueva APK en un teléfono físico. El director ya probó una APK del prototipo técnico anterior en su teléfono ARM64; esa prueba no se presenta como validación física de esta build de producción.
 
 Documentación: [game/README.md](game/README.md).
