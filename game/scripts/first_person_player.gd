@@ -31,7 +31,8 @@ var _joystick_vector := Vector2.ZERO
 var _jump_requested := false
 var _controls_enabled := false
 
-# Un dedo fija el punto de interacción; un segundo dedo mueve la cámara.
+# El dedo de edición puede mover el cursor y la cámara durante la minería.
+# Un segundo dedo también puede tomar la cámara de forma independiente.
 var _interaction_active := false
 var _interaction_touch_id := -1
 var _interaction_screen_position := Vector2.ZERO
@@ -231,8 +232,17 @@ func _handle_drag(event: InputEventScreenDrag) -> void:
 			_apply_look(event.screen_relative)
 			return
 
-		# El rayo sigue al dedo, pero este dedo jamás rota la cámara.
+		# Durante la minería, el mismo dedo desplaza el punto de selección y
+		# también gira la cámara. El rayo se vuelve a calcular con ambos cambios.
 		_interaction_screen_position = event.position
+		var interaction_is_mining := (
+			_interaction_press_elapsed > PLACE_TAP_MAX_SECONDS
+			or _did_break_during_interaction
+		)
+		# Si hay un segundo dedo de cámara, este conserva la propiedad de la vista
+		# para no aplicar dos deltas en el mismo frame.
+		if interaction_is_mining and _look_touch_id == -1:
+			_apply_look(event.screen_relative)
 	elif event.index == _look_touch_id:
 		_apply_look(event.screen_relative)
 

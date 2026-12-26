@@ -26,7 +26,7 @@ El proyecto principal está en este directorio y permanece separado de `prototyp
 
 ## Interacción voxel y controles táctiles
 
-La revisión separa el dedo de edición del dedo de cámara. Un segundo dedo puede girar la cámara mientras el rayo se recalcula con la orientación nueva. Un arrastre rápido superior a 18 px antes de superar 0,18 s puede convertirse en cámara; después de 0,18 s, el dedo queda dedicado a minería y puede desplazarse a otro bloque sin cancelar ni levantarse. Cada bloque nuevo tiene su temporizador propio de 0,7 s. Un toque de hasta 0,18 s coloca césped (ID 1); entre 0,18 y 0,7 s se cancela; mantener 0,7 s rompe. Se conserva el alcance de 8 bloques.
+Durante una pulsación mantenida (más de 0,18 s), el mismo dedo desplaza el cursor por la pantalla y gira la cámara a la vez; el rayo se recalcula usando la nueva posición y orientación, por lo que permite continuar rompiendo bloques contiguos sin levantar el dedo. También se conserva la opción de girar la cámara con un segundo dedo. Un arrastre rápido antes de 0,18 s puede convertirse en cámara y cancelar la interacción para no colocar accidentalmente. Cada bloque nuevo tiene su temporizador propio de 0,7 s. Un toque de hasta 0,18 s coloca césped (ID 1); entre 0,18 y 0,7 s se cancela; mantener 0,7 s rompe. Se conserva el alcance de 8 bloques.
 
 **La construcción se permite mientras se camina, se retrocede, se desplaza lateralmente o se salta.** La zona del joystick ahora es circular (radio táctil 1,55× el radio visible) para no reservar un rectángulo enorme de pantalla. Se puede mantener el movimiento con un dedo y tocar el mundo con otro. La colocación solo se bloquea cuando el nuevo bloque se superpone al volumen del cuerpo; el espacio bajo los pies queda disponible si el jugador está suficientemente elevado.
 
@@ -64,7 +64,9 @@ Preset: **Android Gradle Debug**. Salida:
 
 `game/build/juego-android-exploration-debug.apk`
 
-La CI comprueba el arranque headless, la separación entre dedo de edición y dedo de cámara, el arrastre del mismo dedo al bloque lateral sin cancelar minería, la rotura del bloque bajo los pies, la construcción con movimiento/salto, la rotura cercana a 0,5 m, la altura de cápsula de 1,85 m, el alcance de 8 bloques y la protección del cuerpo. El terreno no se hace visible y el jugador no recibe controles hasta superar además el raycast de colisión de aparición. Después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
+La CI comprueba el arranque headless, el gesto combinado de minería y cámara con el mismo dedo, el arrastre del mismo dedo al bloque lateral sin cancelar minería, la rotura del bloque bajo los pies, la construcción con movimiento/salto, la rotura cercana a 0,5 m, la altura de cápsula de 1,85 m, el alcance de 8 bloques y la protección del cuerpo. El terreno no se hace visible y el jugador no recibe controles hasta superar además el raycast de colisión de aparición. Después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
+
+El arranque reintenta la inserción de los bloques mientras el visor voxel prepara la región; si algo falla, la aplicación muestra el error en pantalla en lugar de cerrarse silenciosamente. La prueba Android realiza una instalación limpia y comprueba que el proceso sigue activo después de la primera apertura.
 
 Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **Desinstala la build DEBUG anterior antes de instalar una nueva**, ya que se reutiliza el identificador provisional `org.elfast.juego.dev` y Android no admite actualizar entre claves diferentes. Esta operación elimina los datos de esa instalación.
 

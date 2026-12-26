@@ -11,9 +11,9 @@ La documentación de varios juegos muestra tres patrones de control relevantes:
 2. **Movimiento y cámara en zonas diferentes:** el joystick queda en la parte inferior izquierda, mientras un área libre de la pantalla controla la vista. Roblox documenta esta separación de forma explícita; Minecraft Bedrock también utiliza el arrastre fuera del joystick.
 3. **Modo de interacción con mira y acciones separadas:** Minecraft Bedrock ofrece un modo alternativo de mira/crosshair con botones. Da mayor separación entre apuntado y acción, pero no coincide con la decisión del director de no añadir botones dedicados para romper/colocar.
 
-La principal lección no es añadir más botones. Es **evitar que un mismo contacto tenga simultáneamente la propiedad de editar un bloque y de girar la cámara**, pero permitir que el dedo que mantiene una acción pueda desplazar su objetivo. Los gestos se clasifican por fase: toque breve, pulsación mantenida/minería con cursor móvil o arrastre rápido de cámara.
+La principal lección no es añadir más botones. Es distinguir el toque breve, el arrastre rápido para mirar y la pulsación mantenida para minar. Tras probar la primera implementación, el director pidió que el mismo dedo de una pulsación mantenida pueda **mover el cursor y girar la cámara simultáneamente**; esta revisión sustituye la exclusividad anterior del dedo minero. El segundo dedo también sigue disponible para controlar la cámara.
 
-La implementación revisada adopta esta separación y mantiene la posibilidad de construir mientras se camina o se salta. La cámara puede moverse con un segundo dedo, mientras el rayo del dedo de edición sigue recalculándose con la orientación actual.
+La implementación mantiene la coordenada absoluta de contacto como cursor y aplica el delta `screen_relative` al movimiento de cámara durante la minería. Así el raycast usa tanto la nueva posición de pantalla como la orientación resultante y puede pasar a un bloque adyacente sin levantar el dedo.
 
 ## 2. Comparación de juegos y sistemas
 
@@ -136,7 +136,7 @@ Referencia comunitaria:
 Luanti documenta 20 px como umbral de movimiento y 400 ms como retardo predeterminado de long-tap. Minecraft Bedrock ofrece una opción de rotura retardada en contextos compatibles. Los valores no son universales: varían con la densidad de píxeles, la resolución, la frecuencia de muestreo del panel y la comodidad del jugador.
 
 En este proyecto se conserva por ahora:
-- **18 px** como umbral de movimiento. Antes de 0,18 s un arrastre rápido puede pasar a cámara; después de ese tiempo, el dedo permanece como cursor de minería.
+- **18 px** como umbral de movimiento. Antes de 0,18 s un arrastre rápido puede pasar a cámara y cancelar el toque; después de ese tiempo, el mismo dedo mueve el cursor de minería y la cámara simultáneamente.
 - **0,18 s** como duración máxima provisional para colocar.
 - **0,18–0,7 s** como intervalo de cancelación.
 - **0,7 s** (700 ms) de permanencia sobre el mismo voxel para romper: queda entre los 400 ms de Luanti y los 800 ms utilizados por Minecraft Bedrock en su modo creativo para reducir roturas accidentales.
@@ -165,8 +165,8 @@ Fuentes:
 
 ### 4.1 Correcciones que se aplican
 
-1. **Separar propiedad de los dedos.** El dedo que inicia la edición conserva el punto del rayo. No recibe a la vez el delta de cámara.
-2. **Arrastre rápido frente a arrastre de minería.** Si el contacto se desplaza más de 18 px antes de 0,18 s, sin otro dedo de cámara, se clasifica como vista. Una vez superados 0,18 s o tras romper el primer bloque, el mismo dedo desplaza el punto del rayo y selecciona el bloque vecino sin cancelar la minería.
+1. **Minería y vista simultáneas.** Tras 0,18 s, el mismo dedo actualiza el punto del rayo y gira la cámara con su delta `screen_relative`; el raycast usa la nueva posición de pantalla y la orientación resultante.
+2. **Arrastre rápido frente a minería.** Si el contacto se desplaza más de 18 px antes de 0,18 s, sin otro dedo de cámara, se clasifica como vista y cancela el toque inicial. Después de ese umbral, el desplazamiento cambia el bloque objetivo y también la orientación de cámara.
 3. **Multitáctil para editar y mirar.** Mientras un dedo mantiene la interacción, otro contacto libre controla la cámara. El rayo de edición se vuelve a calcular con la cámara nueva, de modo que el bloque seleccionado sigue cambiando conforme a la vista.
 4. **Sin transferencia de cámara al soltar.** Al levantar el dedo de cámara, no se entrega automáticamente la cámara al dedo que mantiene la rotura. Se evita que el mismo contacto vuelva a provocar el problema original.
 5. **Construcción en movimiento y zonas táctiles.** El contacto de colocación no se invalida por el joystick, el botón de salto o el estado en el aire. Así se puede caminar con un dedo y colocar con otro. La zona del joystick reserva su círculo con un margen 1,55×, no un rectángulo que bloquee una cuarta parte de la pantalla.
@@ -195,6 +195,18 @@ Los siguientes puntos requieren una decisión posterior del director y no forman
 
 ## 6. Conclusión
 
-La revisión prioriza claridad de gestos sobre cantidad de controles: el joystick mueve, el botón existente salta, un segundo dedo gira la vista y el dedo de edición puede desplazarse para cambiar de bloque una vez iniciada la minería. El bloque bajo los pies puede romperse; solo se protege la cápsula del cuerpo. No se introducen botones exclusivos de minería o construcción.
+La revisión prioriza claridad de gestos sobre cantidad de controles: el joystick mueve, el botón existente salta y el dedo que mantiene la minería puede desplazar el cursor y girar la cámara simultáneamente. También se conserva el segundo dedo como alternativa para mirar mientras el primero edita. El bloque bajo los pies puede romperse; solo se protege la cápsula del cuerpo. No se introducen botones exclusivos de minería o construcción.
 
 La comprobación automática de Godot y del emulador confirma la lógica y el empaquetado, pero no puede simular con fidelidad la sensación de los dedos en el teléfono. La sensibilidad final y la comodidad de las combinaciones multitáctiles siguen sujetas a validación física.
+
+## 7. Revisión tras prueba: minería y cámara con el mismo dedo
+
+**Solicitud del director — 2026-12-26**
+- Se detectó que el arrastre del dedo minero permitía cambiar de bloque, pero dejaba la cámara fija.
+- Comportamiento aprobado: después del umbral de pulsación mantenida, cada evento de arrastre del dedo de edición actualiza el punto de selección y aplica su delta `screen_relative` a la cámara.
+- El raycast se recalcula usando la posición de pantalla del dedo y la nueva orientación. El temporizador se reinicia al cambiar el voxel de destino.
+- Si hay un segundo dedo asignado a cámara, solo ese segundo contacto aplica el giro, mientras el dedo de minería continúa desplazando el cursor.
+
+**Fundamento técnico**
+- Godot documenta `InputEventScreenDrag.screen_relative` como un delta en píxeles de pantalla no afectado por el escalado de contenido, recomendado para apuntado táctil: https://docs.godotengine.org/es/4.x/classes/class_inputeventscreendrag.html
+- Se conserva el umbral provisional de 18 px y 0,18 s para distinguir el arrastre rápido del gesto que ya se convirtió en minería. La sensibilidad actual sigue siendo provisional y debe evaluarse en el teléfono.

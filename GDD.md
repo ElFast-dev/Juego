@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** preproducción; prototipo de exploración Android operativo; corrección de minería a corta distancia y escala física de 1,85 m verificadas en CI y emulador Android; validación física pendiente; desarrollo del juego de gestión aún no iniciado.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 4.0  
+> **Versión del documento:** 4.1  
 > **Última actualización:** 2026-12-26  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -281,6 +281,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-26 | [APROBADO] | Aumentar a 8 bloques la distancia máxima común para romper y colocar. | Solicitud expresa del director tras probar la interacción voxel. |
 | 2026-12-26 | [EN DESARROLLO] | Corrección de cinco incidencias: colocación accidental al moverse/saltar; colocar al cancelar una rotura rápida; huecos visuales al remallar; cámara que no recuperaba el dedo de interacción; alcance aumentado a 8 bloques. | Reporte del director y correcciones técnicas de esta tarea. |
 | 2026-12-26 | [TERMINADO] | Correcciones validadas automáticamente en headless y emulador Android 16 KB: prevención de colocación accidental, cancelación intermedia, alcance de 8 bloques, recuperación de cámara, cobertura temporal y protección del apoyo. | GitHub Actions 51904717583; artifact `17895685569`; APK SHA-256 `80376b879fd768e9a64be5f9116eaac6bed154e97982d2634460bfb3877c6be1`. Prueba física pendiente. |
+| 2026-12-26 | [APROBADO] | Durante una pulsación mantenida, el mismo dedo puede desplazar el objetivo de minería y girar la cámara simultáneamente; un segundo dedo también puede controlar la cámara. | Solicitud explícita del director tras probar la secuencia de minería por arrastre. |
 
 
 ## 25. Prototipo de exploración en primera persona para Android
@@ -598,11 +599,11 @@ Documentación: [game/README.md](game/README.md).
 - **La construcción debe poder realizarse mientras el jugador camina, salta, retrocede o se desplaza lateralmente**, siempre que el contacto de construcción sea independiente del joystick y del botón de salto.
 
 **[EN DESARROLLO] Separación de gestos Android**
-- El dedo que inicia la edición define el cursor de mundo y no controla simultáneamente la cámara.
+- Tras el umbral de pulsación mantenida, el mismo dedo mueve el cursor y gira la cámara simultáneamente; esta regla sustituye la separación exclusiva de versiones anteriores.
 - Un dedo adicional, fuera de las zonas del joystick y salto, controla la cámara. Mientras gira la cámara, el rayo del dedo de edición se vuelve a calcular; por tanto, el bloque bajo el punto de contacto cambia con la vista.
 - Al liberar el dedo de cámara, no se transfiere automáticamente el control de vista al dedo que continúa minando. Un nuevo arrastre puede volver a tomar la cámara.
 - Un arrastre rápido de un solo dedo (más de 18 píxeles antes de superar 0,18 s) puede convertirse en gesto de cámara y cancelar la interacción.
-- Una vez superados 0,18 s de pulsación, o después de haber roto un bloque, ese mismo dedo queda reservado para editar: si se desplaza más de 18 píxeles, el punto de selección sigue al dedo y no se cancela la minería. Así puede pasar al bloque contiguo sin levantarlo.
+- Una vez superados 0,18 s, el mismo dedo actualiza el punto de selección y aplica su delta `screen_relative` a la cámara; el rayo usa la nueva posición y orientación para pasar a bloques contiguos sin levantarlo.
 - Un contacto que se mantiene estable puede romper tras 0,7 segundos sobre el mismo voxel. Cambiar de objetivo reinicia su temporizador.
 - Un toque de hasta 0,18 segundos puede colocar; una pulsación entre 0,18 y 0,7 segundos se cancela. El límite de 0,18 s es provisional y requiere validación física.
 - El toque de edición no se invalida porque el joystick o salto estén activos. Así se puede mover con un dedo y construir con otro, incluso durante el salto.
@@ -671,13 +672,14 @@ Investigación técnica: [docs/INVESTIGACION_ROTURA_CORTA_DISTANCIA.md](docs/INV
 
 **[APROBADO] Comportamiento táctil solicitado el 2026-12-26**
 - El jugador puede mantener el dedo mientras rompe un bloque y desplazar ese mismo dedo para seleccionar y romper otro bloque que esté al lado, sin levantarlo.
-- El arrastre que ya forma parte de una pulsación mantenida no debe convertirse en movimiento de cámara ni cancelar la minería.
+- Durante la pulsación mantenida, el mismo arrastre debe mover el cursor de bloque y girar la cámara simultáneamente, sin cancelar la minería.
 - El movimiento de cámara continúa disponible con un segundo dedo. Un arrastre rápido que todavía no ha superado el umbral de toque breve puede seguir clasificándose como cámara.
 - El bloque situado directamente debajo de los pies del jugador también se puede romper. Al quitar el apoyo, la gravedad debe hacer que el jugador caiga; no se mantiene una protección artificial del suelo.
 - La cápsula de 1,85 m y radio técnico 0,34 m continúa impidiendo romper o colocar bloques que atraviesen el cuerpo.
 
-**[TERMINADO] Implementación y pruebas — 2026-12-26**
-- Después de 0,18 s de interacción, el dedo de edición queda dedicado a minería y su desplazamiento actualiza la coordenada de selección; un segundo dedo independiente conserva el control de cámara.
+**[EN DESARROLLO] Implementación y pruebas — 2026-12-26**
+- Después de 0,18 s de interacción, el mismo dedo actualiza el punto de selección y aplica su delta `screen_relative` a la cámara. El cursor sigue la posición absoluta del dedo y la vista cambia con el desplazamiento.
+- Si un segundo dedo está asignado a cámara, ese dedo controla la vista y el dedo de minería conserva solo el desplazamiento del cursor.
 - El temporizador de 0,7 s se reinicia cuando el objetivo cambia de bloque. No se exige levantar el dedo entre bloques.
 - Se sustituyó la prueba de protección del bloque de apoyo por una prueba que rompe temporalmente ese bloque, verifica que pasa a aire y lo restaura para no modificar el terreno inicial.
 - Prueba nueva de integración: rompe el primer bloque, arrastra el mismo contacto más de 18 px hasta el lateral, verifica que el rayo selecciona el bloque contiguo y rompe el segundo manteniendo la interacción activa.
@@ -686,3 +688,16 @@ Investigación técnica: [docs/INVESTIGACION_ROTURA_CORTA_DISTANCIA.md](docs/INV
 - La comprobación automática no sustituye la validación táctil en un teléfono Android físico.
 
 El código se encuentra en game/scripts/first_person_player.gd; las pruebas están en game/scripts/production_bootstrap.gd.
+
+## 29. Robustez del primer arranque Android
+
+**[EN DESARROLLO] Incidencia reportada el 2026-12-26**
+- El director informa que, después de instalar la APK, la primera apertura cierra la aplicación; al volver a abrirla, el mundo sí termina de cargar.
+- El código anterior esperaba solo tres fotogramas antes de insertar los 18 bloques en `VoxelTerrain`. Ese tiempo fijo no garantizaba que `VoxelViewer` hubiera registrado la región inicial; además, el primer rechazo cerraba la aplicación mediante `get_tree().quit(1)`.
+- Se sustituye la espera fija por reintentos temporizados que vuelven a enviar los bloques aún no aceptados mientras el visor prepara la región.
+- Se amplían las ventanas de espera para mallas y colisión de aparición. Si la inicialización falla en un teléfono, la aplicación conserva la ventana abierta y muestra el motivo; en CI headless el fallo sigue devolviendo código distinto de cero.
+
+**Criterios de validación**
+- CI headless debe registrar `VOXEL_EXTENSION_READY: PASS` y `VOXEL_TERRAIN_BLOCK_ASSIGNMENT: PASS`.
+- La prueba Android desinstala e instala una APK limpia, borra sus datos, realiza la primera apertura y comprueba tanto el mensaje de mundo listo como que el proceso permanece activo.
+- La prueba automatizada no sustituye la comprobación del primer inicio en el teléfono físico del director.

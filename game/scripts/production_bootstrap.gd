@@ -2,9 +2,12 @@ extends Node3D
 
 const VOXEL_EXTENSION_PATH := "res://addons/zylann.voxel/voxel.gdextension"
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
-const INITIAL_MESH_TIMEOUT_ATTEMPTS := 240
+const VOXEL_EXTENSION_TIMEOUT_ATTEMPTS := 120
+const BLOCK_ASSIGNMENT_TIMEOUT_ATTEMPTS := 240
+const BLOCK_ASSIGNMENT_RETRY_INTERVAL := 0.05
+const INITIAL_MESH_TIMEOUT_ATTEMPTS := 480
 const INITIAL_MESH_POLL_INTERVAL := 0.25
-const SPAWN_COLLISION_TIMEOUT_ATTEMPTS := 120
+const SPAWN_COLLISION_TIMEOUT_ATTEMPTS := 300
 const REQUIRED_CLASSES := [
 	"VoxelTerrain",
 	"VoxelMesherBlocky",
@@ -21,15 +24,28 @@ func _ready() -> void:
 
 
 func _initialize_prototype() -> void:
+	print("VOXEL_STARTUP_BEGIN")
 	var extension := load(VOXEL_EXTENSION_PATH)
 	if extension == null:
 		_fail("No se pudo cargar Voxel Tools GDExtension.")
 		return
 
-	for required_class in REQUIRED_CLASSES:
-		if not ClassDB.class_exists(required_class):
-			_fail("Voxel Tools no registró la clase: " + required_class)
-			return
+	# En el primer arranque Android la carga nativa y el registro de clases
+	# pueden tardar más que en un inicio con cachés ya preparadas.
+	var missing_classes: Array[String] = []
+	for attempt in range(VOXEL_EXTENSION_TIMEOUT_ATTEMPTS):
+		missing_classes.clear()
+		for required_class in REQUIRED_CLASSES:
+			if not ClassDB.class_exists(required_class):
+				missing_classes.append(required_class)
+		if missing_classes.is_empty():
+			break
+		await get_tree().create_timer(0.05).timeout
+
+	if not missing_classes.is_empty():
+		_fail("Voxel Tools no registró estas clases: " + str(missing_classes))
+		return
+	print("VOXEL_EXTENSION_READY: PASS")
 
 	if not _run_mobile_controls_smoke_test():
 		return
@@ -72,11 +88,9 @@ func _initialize_prototype() -> void:
 	add_child(player)
 	player.call("set_voxel_terrain", terrain)
 
-	# try_set_block_data solo acepta bloques dentro del área de un VoxelViewer activo.
-	for attempt in range(3):
-		await get_tree().process_frame
-
-	if not _populate_world(terrain, builder):
+	# VoxelViewer y VoxelTerrain se inicializan de forma asíncrona. La carga del
+	# mundo se reintenta hasta que cada bloque sea aceptado por el terreno.
+	if not await _populate_world(terrain, builder):
 		return
 	await _validate_terrain(terrain, builder, player)
 
@@ -130,7 +144,8 @@ func _create_cube(color: Color) -> Object:
 
 
 func _populate_world(terrain: Node3D, builder: Object) -> bool:
-	var assigned_blocks := 0
+	var pending_positions: Array[Vector3i] = []
+	var pending_buffers: Array[Object] = []
 	# Parche inicial de 48x48x32 voxels: 3x3 bloques horizontales por dos alturas.
 	for block_y in range(-1, 1):
 		for block_z in range(-1, 2):
@@ -140,19 +155,40 @@ func _populate_world(terrain: Node3D, builder: Object) -> bool:
 				if buffer == null:
 					_fail("No se pudo crear un VoxelBuffer.")
 					return false
-
 				builder.call("populate_block", buffer, block_position)
-				var accepted := bool(
-					terrain.call("try_set_block_data", block_position, buffer)
-				)
-				if not accepted:
-					_fail(
-						"VoxelTerrain rechazó el bloque %s. Comprueba que esté dentro del VoxelViewer."
-						% str(block_position)
-					)
-					return false
-				assigned_blocks += 1
+				pending_positions.append(block_position)
+				pending_buffers.append(buffer)
 
+	# Un primer rechazo no es definitivo: el visor puede seguir registrando
+	# los bloques del área inicial durante el arranque frío del dispositivo.
+	var assigned_blocks := 0
+	var attempts := 0
+	while not pending_positions.is_empty() and attempts < BLOCK_ASSIGNMENT_TIMEOUT_ATTEMPTS:
+		var pending_index := pending_positions.size() - 1
+		while pending_index >= 0:
+			var block_position: Vector3i = pending_positions[pending_index]
+			var buffer: Object = pending_buffers[pending_index]
+			var accepted := bool(
+				terrain.call("try_set_block_data", block_position, buffer)
+			)
+			if accepted:
+				pending_positions.remove_at(pending_index)
+				pending_buffers.remove_at(pending_index)
+				assigned_blocks += 1
+			pending_index -= 1
+		if not pending_positions.is_empty():
+			attempts += 1
+			await get_tree().create_timer(BLOCK_ASSIGNMENT_RETRY_INTERVAL).timeout
+
+	if not pending_positions.is_empty():
+		var statistics: Dictionary = terrain.call("get_statistics")
+		_fail(
+			"VoxelTerrain no aceptó todos los bloques tras los reintentos. Pendientes: "
+			+ str(pending_positions) + ". Estadísticas: " + str(statistics)
+		)
+		return false
+
+	print("VOXEL_TERRAIN_BLOCK_ASSIGNMENT: PASS")
 	print("VOXEL_EXPLORATION_BLOCKS_CREATED: ", assigned_blocks)
 	return assigned_blocks == 18
 
@@ -245,6 +281,7 @@ func _run_mobile_controls_smoke_test() -> bool:
 
 	# Después del umbral de toque breve, el mismo dedo desplaza el cursor sin
 	# convertirse en cámara ni cancelar la acción de minería.
+	test_player.set("_interaction_press_elapsed", 0.25)
 	test_player.set("_interaction_active", true)
 	test_player.set("_interaction_touch_id", 4)
 	test_player.set("_interaction_start_position", Vector2(500.0, 500.0))
@@ -254,12 +291,16 @@ func _run_mobile_controls_smoke_test() -> bool:
 	interaction_drag.index = 4
 	interaction_drag.position = Vector2(525.0, 500.0)
 	interaction_drag.screen_relative = Vector2(25.0, 0.0)
+	var yaw_before_combined_drag := test_player.rotation.y
 	test_player.call("_handle_drag", interaction_drag)
 	var interaction_kept := bool(test_player.get("_interaction_active"))
 	var cursor_followed: bool = (
 		test_player.get("_interaction_screen_position") == Vector2(525.0, 500.0)
 	)
-	var mining_drag_not_camera := int(test_player.get("_look_touch_id")) == -1
+	var mining_drag_rotates_camera := not is_equal_approx(
+		yaw_before_combined_drag, test_player.rotation.y
+	)
+	var mining_drag_stays_single_touch := int(test_player.get("_look_touch_id")) == -1
 
 	# Un segundo dedo puede controlar la cámara mientras la edición sigue activa.
 	test_player.set("_look_touch_id", 7)
@@ -293,7 +334,8 @@ func _run_mobile_controls_smoke_test() -> bool:
 		or not held_drag_keeps_mining
 		or not interaction_kept
 		or not cursor_followed
-		or not mining_drag_not_camera
+		or not mining_drag_rotates_camera
+		or not mining_drag_stays_single_touch
 		or not camera_pointer_separate
 		or not camera_not_reassigned
 		or not building_while_moving_or_jumping
@@ -304,6 +346,7 @@ func _run_mobile_controls_smoke_test() -> bool:
 		return false
 
 	print("VOXEL_INPUT_GESTURE_REGRESSIONS: PASS")
+	print("VOXEL_MINING_CAMERA_COMBINED_GESTURE: PASS")
 
 	var space_event := InputEventKey.new()
 	space_event.keycode = KEY_SPACE
@@ -415,7 +458,39 @@ func _validate_terrain(terrain: Node3D, builder: Object, player: CharacterBody3D
 
 func _fail(reason: String) -> void:
 	push_error("VOXEL_EXPLORATION_PROTOTYPE: FAIL — " + reason)
-	get_tree().quit(1)
+	if DisplayServer.get_name() == "headless":
+		get_tree().quit(1)
+		return
+
+	# En un teléfono, un fallo de preparación debe explicar el problema y no
+	# cerrar silenciosamente la aplicación.
+	var player := get_node_or_null("Player")
+	if player != null:
+		player.set_physics_process(false)
+		if player.has_method("set_controls_enabled"):
+			player.call("set_controls_enabled", false)
+
+	var error_layer := CanvasLayer.new()
+	error_layer.name = "StartupErrorLayer"
+	error_layer.layer = 100
+	add_child(error_layer)
+	var backdrop := ColorRect.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.025, 0.035, 0.05, 0.96)
+	error_layer.add_child(backdrop)
+	var message := Label.new()
+	message.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	message.offset_left = 32.0
+	message.offset_top = 32.0
+	message.offset_right = -32.0
+	message.offset_bottom = -32.0
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message.add_theme_color_override("font_color", Color.WHITE)
+	message.add_theme_font_size_override("font_size", 26)
+	message.text = "No se pudo iniciar el mundo.\n\n" + reason + "\n\nLa aplicación permanece abierta para mostrar este error. Envía una captura si vuelve a ocurrir."
+	backdrop.add_child(message)
 
 
 func _wait_for_initial_meshes(terrain: Node3D) -> bool:
@@ -512,7 +587,7 @@ func _run_close_range_break_sequence_test(
 	var mining_drag := InputEventScreenDrag.new()
 	mining_drag.index = 4
 	mining_drag.position = adjacent_screen_position
-	mining_drag.screen_relative = adjacent_screen_position - screen_center
+	mining_drag.screen_relative = Vector2.ZERO
 	player.call("_handle_drag", mining_drag)
 
 	var drag_kept_interaction: bool = bool(player.get("_interaction_active"))
