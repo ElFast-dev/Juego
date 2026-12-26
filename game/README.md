@@ -9,6 +9,7 @@ Este directorio contiene el proyecto principal de Godot. Está separado delibera
 - Godot **4.8 estable**, edición Standard.
 - Voxel Tools **GDExtension v1.7x**, descargada desde el release fijado y verificada por SHA-256.
 - Exportación Android **Gradle** con `gradle_build/compress_native_libraries=false`.
+- Importación de texturas ETC2/ASTC habilitada, requerida por Godot para exportar a Android.
 - SDK objetivo para el APK de desarrollo: **36**.
 - Arquitecturas ARM64-v8a y x86_64 habilitadas para la validación técnica y el emulador. Esto no fija todavía las arquitecturas de distribución del producto.
 

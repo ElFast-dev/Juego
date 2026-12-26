@@ -6,3 +6,8 @@ config_version=5
 
 config/name="Juego - Producción"
 run/main_scene="res://scenes/main.tscn"
+
+[rendering]
+
+; Requisito de importación para exportación Android.
+textures/vram_compression/import_etc2_astc=true
