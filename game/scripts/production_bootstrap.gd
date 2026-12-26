@@ -461,8 +461,28 @@ func _run_block_interaction_smoke_test(
 	# su eliminación podría dejar al cuerpo sin apoyo mientras se actualiza el collider.
 	var support_position := Vector3i(1, surface, 1)
 	var support_id := int(tool.call("get_voxel", support_position))
+	var original_player_position := player.global_position
+	# Este smoke test corre antes del raycast final de aparición; colocamos al
+	# jugador sobre la muestra para probar realmente el volumen de apoyo.
+	player.global_position = Vector3(1.5, float(surface + 1) + 0.06, 1.5)
+	var support_overlaps_player := bool(
+		player.call("_voxel_overlaps_player_protection", support_position)
+	)
 	var support_broke := bool(player.call("try_break_voxel_at", support_position))
-	if support_id != 1 or support_broke or int(tool.call("get_voxel", support_position)) != support_id:
+	var support_after_id := int(tool.call("get_voxel", support_position))
+	player.global_position = original_player_position
+	print(
+		"VOXEL_SUPPORT_DIAGNOSTIC id=", support_id,
+		" overlaps_player=", support_overlaps_player,
+		" broke=", support_broke,
+		" after_id=", support_after_id
+	)
+	if (
+		support_id != 1
+		or not support_overlaps_player
+		or support_broke
+		or support_after_id != support_id
+	):
 		_fail("La protección del bloque que sostiene al jugador no funcionó.")
 		return false
 	print("VOXEL_PLAYER_SUPPORT_PROTECTION: PASS")
