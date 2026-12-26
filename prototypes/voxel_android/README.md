@@ -126,13 +126,14 @@ El workflow usa acciones de código abierto fijadas a commits concretos. Los SDK
 
 ## Criterio de aprobación de esta prueba técnica
 
-La prueba técnica se considera terminada para el alcance del emulador cuando:
+La prueba técnica se considera terminada para el alcance autorizado cuando:
 - El workflow automatizado pase de principio a fin.
 - El proyecto cargue Voxel Tools y la prueba voxel termine correctamente.
 - Los binarios Android incluidos sean compatibles con páginas de 16 KB.
 - Todas las bibliotecas nativas del APK, tanto del motor como de las extensiones, superen la comprobación ELF de 16 KB.
 - El APK se exporte, esté alineado correctamente, se instale y ejecute el test voxel en el emulador de 16 KB.
-- Se documenten las limitaciones de rendimiento y cualquier validación física que todavía falte.
+- La APK instale y arranque en un teléfono Android ARM64 físico sin cierres ni fallos de ejecución.
+- Se documenten las limitaciones de rendimiento que sigan pendientes.
 
 Un fallo no se debe ocultar ni resolver cambiando silenciosamente de tecnología. Cualquier sustitución de Voxel Tools o cambio de motor se presentará al director antes de implementarse.
 
