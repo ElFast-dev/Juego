@@ -319,7 +319,7 @@ func _run_mobile_controls_smoke_test() -> bool:
 	second_interaction_drag.screen_relative = Vector2(15.0, 0.0)
 	var yaw_before_secondary_interaction := test_player.rotation.y
 	test_player.call("_handle_drag", second_interaction_drag)
-	var mining_cursor_moves_with_secondary_camera := (
+	var mining_cursor_moves_with_secondary_camera: bool = (
 		test_player.get("_interaction_screen_position") == Vector2(540.0, 500.0)
 	)
 	var mining_finger_does_not_double_rotate := is_equal_approx(
