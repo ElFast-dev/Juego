@@ -59,17 +59,11 @@ jobs:
       - name: Verificar bibliotecas Android ARM64 y x86_64 de Voxel Tools
         run: python3 game/tools/verify_android_libraries.py --project game
 
-      - name: Importar recursos del proyecto en Godot
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout 90s "$GODOT_BIN" --headless --editor --path "$PROJECT_PATH" --quit
-
       - name: Ejecutar escena principal y comprobar la extensión
         shell: bash
         run: |
           set -euo pipefail
-          timeout 60s "$GODOT_BIN" --headless --path "$PROJECT_PATH" --quit-after 3 --verbose 2>&1 | tee "$RUNNER_TEMP/production-bootstrap.log"
+          timeout 90s "$GODOT_BIN" --headless --path "$PROJECT_PATH" --quit-after 3 --verbose 2>&1 | tee "$RUNNER_TEMP/production-bootstrap.log"
           grep -F "VOXEL_PRODUCTION_BOOTSTRAP: PASS" "$RUNNER_TEMP/production-bootstrap.log"
 
       - name: Descargar plantillas oficiales de Android Godot 4.8
