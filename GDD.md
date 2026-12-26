@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 1.0  
+> **Versión del documento:** 1.1  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -370,3 +370,28 @@ La elección de Godot 4.8 como motor definitivo sigue pendiente de la evaluació
 - Opciones del exportador Android: https://docs.godotengine.org/en/4.8/classes/class_editorexportplatformandroid.html
 - Android — empaquetado de bibliotecas nativas: https://developer.android.com/build/releases/past-releases/agp-3-6-0-release-notes
 - Android — páginas de memoria de 16 KB: https://developer.android.com/guide/practices/page-sizes
+
+
+## 22. Validación ARM64 en CI y entrega de APK para teléfono
+
+**[TERMINADO]** El repositorio es público y GitHub ofrece runners Linux ARM64 estándar para repositorios públicos sin coste dentro de las condiciones de uso. Se añadió el job `arm64-static-validation` con `ubuntu-24.04-arm`.
+
+La primera ejecución de ese job, dentro de [workflow 51869037088](https://github.com/ElFast-dev/Juego/actions/runs/51869037088), confirmó:
+- El host CI es nativamente `aarch64`.
+- Se descargó Voxel Tools GDExtension v1.7x y se verificó su SHA-256.
+- Las bibliotecas Android ARM64 debug/release pasan la verificación ELF de 16 KB desde un host ARM64 real; ambas presentan `p_align=0x4000`.
+
+**Límite de esta prueba ARM64:** el job verifica arquitectura y alineación ELF; no ejecuta el APK dentro de Android. El entorno Linux ARM64 de GitHub no ofrece KVM para iniciar Cuttlefish en esta configuración. La prueba de ejecución ARM64 se hará mediante el APK universal en un teléfono Android físico.
+
+**[EN DESARROLLO]** Se añadió al workflow una publicación de artefacto con el APK Gradle de depuración, un archivo SHA-256 y las instrucciones de instalación. La retención será de 30 días. La publicación solo se ejecuta si la exportación, la verificación y el test del emulador han pasado. La acción está fijada a actions/upload-artifact v4.6.2 mediante SHA.
+
+La ejecución [51869037088](https://github.com/ElFast-dev/Juego/actions/runs/51869037088) está generando la primera publicación automática del APK. El siguiente workflow, que incluye el ajuste para mantener visible la escena en Android, será el APK destinado a la prueba manual.
+
+**[TERMINADO]** El smoke test deja de cerrar la aplicación automáticamente en Android. Después de validar la generación y edición de un vóxel, la escena permanece abierta mostrando el terreno generado. En Linux headless, la prueba sigue cerrándose automáticamente.
+
+Documento de instalación manual: [docs/VALIDACION_EN_TELEFONO.md](docs/VALIDACION_EN_TELEFONO.md).
+
+Fuentes:
+- GitHub — runners ARM64 públicos: https://github.blog/changelog/2025-08-07-arm64-hosted-runners-for-public-repositories-are-now-generally-available/
+- GitHub — runners estándar gratuitos para repositorios públicos: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+- Android — Cuttlefish ARM64 con páginas de 16 KB: https://source.android.com/docs/core/architecture/16kb-page-size/getting-started-cf-arm64-pgagnostic
