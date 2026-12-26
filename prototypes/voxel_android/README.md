@@ -1,7 +1,7 @@
 # Prueba técnica: Godot 4.8 + Voxel Tools en Android
 
 **Estado:** [TERMINADO] — prueba técnica superada en emulador Android x86_64 de 16 KB.  
-**Propósito:** validar la compatibilidad técnica del candidato aprobado.  
+**Propósito:** documentar la validación técnica de la base tecnológica aprobada para producción.  
 **No es el juego ni contiene mecánicas de producción.**
 
 Esta prueba está aislada del futuro proyecto jugable. Su única finalidad es comprobar que:
@@ -122,7 +122,7 @@ El workflow usa acciones de código abierto fijadas a commits concretos. Los SDK
 - No demuestra rendimiento sostenido en teléfonos físicos de distintas gamas.
 - La prueba básica de arranque ARM64 físico se completó según el reporte del director; todavía no se ha medido rendimiento ni estabilidad prolongada en un dispositivo real.
 - No determina la gama mínima de dispositivos Android objetivo.
-- No aprueba definitivamente Godot como motor de producción.
+- No demuestra rendimiento sostenido de un mundo grande ni de una simulación compleja en dispositivos objetivo.
 
 ## Criterio de aprobación de esta prueba técnica
 
@@ -143,7 +143,7 @@ Un fallo no se debe ocultar ni resolver cambiando silenciosamente de tecnología
 
 **[TERMINADO]** La repetición [51867408578](https://github.com/ElFast-dev/Juego/actions/runs/51867408578) también pasó usando la configuración explícita de NDK 29.0.14206865 y CMake 3.22.1.
 
-La prueba se ejecutó en Android x86_64 de 16 KB y también se abrió en un teléfono ARM64 físico según el reporte del director, sin fallos reportados. La pantalla mostró una superficie blanca abajo y un fondo gris arriba, coherentes con la escena plana sin texturas personalizadas ni `WorldEnvironment`. No se han medido rendimiento sostenido, memoria, temperatura o batería en hardware real. La adopción de Godot 4.8 + Voxel Tools como tecnología de producción queda propuesta, pendiente de aprobación expresa del director.
+La prueba se ejecutó en Android x86_64 de 16 KB y también se abrió en un teléfono ARM64 físico según el reporte del director, sin fallos reportados. La pantalla mostró una superficie blanca abajo y un fondo gris arriba, coherentes con la escena plana sin texturas personalizadas ni `WorldEnvironment`. No se han medido rendimiento sostenido, memoria, temperatura o batería en hardware real. El director aprobó Godot 4.8 + Voxel Tools GDExtension v1.7x como base tecnológica de producción el 2026-12-25; los objetivos de rendimiento a escala siguen pendientes.
 
 La variante Gradle con `compress_native_libraries=false` es la que debe usarse para reproducir la prueba Android de 16 KB. La variante APK precompilada original se conserva como referencia histórica; terminó con SIGBUS en el emulador.
 
@@ -227,4 +227,4 @@ Por tanto, el fondo gris y la superficie clara son compatibles con la escena act
 
 ## Evaluación de tecnología
 
-**[PROPUESTA]** Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base de producción. La integración y el arranque Android ARM64 básico están comprobados. Falta perfilar mundos y cargas de trabajo representativos en los dispositivos objetivo antes de fijar objetivos de rendimiento.
+**[APROBADO]** Godot 4.8 estable + Voxel Tools GDExtension v1.7x quedan adoptados como base tecnológica de producción por aprobación expresa del director el 2026-12-25. La integración y el arranque Android ARM64 básico están comprobados. Falta perfilar mundos y cargas de trabajo representativos en los dispositivos objetivo antes de fijar objetivos de rendimiento.
