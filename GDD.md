@@ -246,6 +246,8 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [TERMINADO] | Creación de los documentos iniciales `AGENTS.md` y `GDD.md`. | Configuración documental del repositorio. |
 | 2026-12-25 | [TERMINADO] | La prueba técnica Godot 4.8 + Voxel Tools GDExtension v1.7x pasó en emulador Android API 36 con páginas de 16 KB mediante exportación Gradle sin compresión de bibliotecas nativas. | GitHub Actions 51867158308. |
 | 2026-12-25 | [TERMINADO] | La prueba se repitió con NDK 29.0.14206865 y CMake 3.22.1 instalados explícitamente; exportación Gradle, instalación y ejecución en emulador 16 KB volvieron a pasar. | GitHub Actions 51867408578. |
+| 2026-12-25 | [TERMINADO] | La validación repetida completó CI Android x86_64 de 16 KB y la validación estática en runner ARM64; se publicó la APK vigente (artifact 17881182669, SHA-256 126a5ed9e8f2220e4135a30b6fb5b4cb435dcc14201f56c15b7cbc31a928f7b9). | GitHub Actions 51869723289. |
+| 2026-12-25 | [EN DESARROLLO] | Se corrigió la ruta del checksum adjunto para usar el nombre del APK; la verificación end-to-end de CI está en curso. | Commit 71f3fe5 / GitHub Actions 51870598047. |
 
 ---
 
