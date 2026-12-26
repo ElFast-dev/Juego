@@ -1,14 +1,14 @@
 # Investigación técnica: motor para videojuego voxel en Android
 
 > **Fecha de consulta:** 2026-12-25  
-> **Estado:** [PROPUESTA] — investigación terminada; motor todavía no aprobado.  
+> **Estado:** [APROBADO] — investigación terminada y selección tecnológica aprobada por el director el 2026-12-25.  
 > **Alcance:** comparar Godot, Unity y Unreal Engine para el concepto actual.  
 > **Decisión del director:** Android es la plataforma objetivo.  
 > **Importante:** este informe recomienda una opción, pero no autoriza iniciar la implementación ni incorporar dependencias.
 
 ## 1. Resumen ejecutivo
 
-**[PROPUESTA] Godot 4.8 estable como candidato principal**, sujeto a una prueba técnica en Android antes de adoptarlo definitivamente.
+**[APROBADO] Godot 4.8 estable como motor de producción**, tras superar la prueba técnica Android y recibir aprobación expresa del director.
 
 Razones:
 - El motor es gratuito y de código abierto bajo MIT, sin regalías por los juegos creados con él.
@@ -80,7 +80,7 @@ Fuentes:
 - https://voxel-tools.readthedocs.io/en/latest/getting_the_module/
 - https://github.com/Zylann/godot_voxel/blob/master/LICENSE.md
 
-**Conclusión parcial:** es la opción que presenta la ruta más directa hacia el terreno voxel editable sin comprar un paquete. La madurez real de la integración Android es una pregunta abierta y debe probarse; la documentación de soporte ARM64 no sustituye una prueba del APK en un dispositivo.
+**Conclusión adoptada:** fue la opción seleccionada para producción porque ofrece la ruta más directa hacia terreno voxel editable sin coste de licencia ni regalías, y la integración concreta superó la prueba de carga, generación/edición, CI Android con páginas de 16 KB y arranque físico ARM64. El riesgo restante es el rendimiento y mantenimiento a escala, no la compatibilidad básica demostrada.
 
 ### 3.2. Unity 6 LTS
 
@@ -174,40 +174,35 @@ Esto es especialmente importante en móviles por la limitación de CPU/GPU, memo
 
 Fuente: https://docs.godotengine.org/en/stable/tutorials/performance/gpu_optimization.html
 
-## 6. Recomendación
+## 6. Decisión tecnológica y configuración todavía pendiente
 
-**[PROPUESTA] Adoptar Godot 4.8 estable como motor candidato para el prototipo Android.**
+**[APROBADO]** El director aprobó Godot 4.8 estable como motor de producción y Voxel Tools GDExtension v1.7x como tecnología voxel inicial el 2026-12-25, después de revisar las pruebas técnicas en Android y teléfono ARM64.
 
-Arquitectura candidata, pendiente de aprobación:
+Base tecnológica adoptada:
 - Godot 4.8 Standard.
-- Renderizador Mobile como punto de partida, sujeto a comprobación en dispositivos compatibles; Compatibility solo si la cobertura de hardware objetivo lo exige y el proyecto puede mantener el presupuesto gráfico.
-- Voxel Tools GDExtension como primera integración a evaluar.
-- Si la extensión no cumple los criterios de compatibilidad, rendimiento o mantenimiento, evaluar una implementación propia de chunks antes de cambiar de motor.
-- No adoptar C# en esta fase: la documentación de Godot mantiene limitaciones experimentales de exportación Android y Voxel Tools documenta limitaciones de integración con C#. El lenguaje de scripting no queda decidido por este informe.
+- Voxel Tools GDExtension v1.7x.
+- Exportación Android mediante Gradle con bibliotecas nativas sin comprimir, configuración que superó las verificaciones ELF/ZIP de 16 KB y el smoke test Android.
 
-La recomendación se basa en ajuste al proyecto y ausencia de regalías, no en afirmar que Godot vaya a rendir mejor que Unity o Unreal en todos los dispositivos Android.
+Decisiones que siguen pendientes y no quedan implícitas en la aprobación del motor:
+- Renderizador Mobile como primer candidato de evaluación; Compatibility solo si la cobertura de hardware objetivo lo exige y el presupuesto gráfico lo permite. Ninguno queda seleccionado todavía.
+- Lenguaje de scripting y uso de código nativo.
+- Versión mínima de Android, dispositivos objetivo y metas de FPS/memoria/temperatura/batería.
+- Arquitectura y alcance del mundo voxel y de la simulación de colonia.
 
-## 7. Prueba técnica necesaria antes de aprobar definitivamente el motor
+La decisión se basa en coste/licencia, disponibilidad de la tecnología voxel y compatibilidad ya probada. No implica que Godot vaya a rendir mejor que Unity o Unreal en todos los dispositivos ni demuestra rendimiento de producción a escala.
 
-**[PROPUESTA]** Realizar una prueba pequeña y desechable, separada de la implementación del juego, con estos criterios de aceptación:
+## 7. Resultado de la prueba técnica y límites pendientes
 
-1. Crear un proyecto mínimo con Godot 4.8 y exportarlo a Android ARM64.
-2. Configurar el objetivo de Android API 36.
-3. Integrar la edición GDExtension de Voxel Tools.
-4. Confirmar que la extensión carga y que puede crear, modificar y mostrar un terreno voxel.
-5. Verificar la compatibilidad de todas las bibliotecas .so con páginas de memoria de 16 KB mediante herramientas Android.
-6. Ejecutar la compilación en un dispositivo ARM64 real y, si es posible, en un entorno de página de 16 KB.
-7. Medir FPS, tiempo de generación de chunks, memoria, temperatura y estabilidad durante una sesión sostenida.
-8. Registrar versiones exactas de Godot, Voxel Tools, SDK, NDK y dispositivo utilizado.
+**[TERMINADO]** La prueba técnica se completó en un proyecto aislado, sin introducir mecánicas de producción. El workflow [51870598047](https://github.com/ElFast-dev/Juego/actions/runs/51870598047) pasó ambos jobs: test voxel headless, exportaciones Android, verificaciones ELF/ZIP de 16 KB, publicación del APK y ejecución en emulador Android API 36 de 16 KB. El director confirmó además que instaló y abrió el APK en un teléfono ARM64 físico sin fallos reportados.
 
-No se han fijado todavía valores numéricos de FPS, memoria, temperatura ni resolución porque el director aún no ha definido el rango de dispositivos Android objetivo. Esos valores se deben acordar antes de declarar que la prueba pasa.
+La prueba midió compatibilidad funcional básica, no rendimiento a escala. No se han fijado valores de FPS, memoria, temperatura, batería ni resolución porque todavía no se han definido los dispositivos objetivo. Esos valores deberán acordarse antes de evaluar el rendimiento de un prototipo representativo.
 
-Si la extensión no compila, falla en Android, no cumple 16 KB o no ofrece resultados aceptables, detener la adopción y presentar alternativas. No se debe sustituir silenciosamente por otro sistema.
+La adopción aprobada no debe cambiarse silenciosamente. Si aparecen incompatibilidades, problemas de mantenimiento o resultados de rendimiento insuficientes, se documentarán y se presentará una propuesta al director antes de sustituir el motor o la extensión.
 
 ## 8. Decisiones todavía pendientes del director
 
-- **[PROPUESTA]** Godot 4.8 como motor candidato.
-- **[PROPUESTA]** Voxel Tools GDExtension como primera tecnología voxel a probar.
+- **[APROBADO]** Godot 4.8 estable como motor de producción.
+- **[APROBADO]** Voxel Tools GDExtension v1.7x como tecnología voxel adoptada.
 - **[IDEA]** Renderizador Mobile o Compatibility como configuración definitiva.
 - **[IDEA]** Versión mínima de Android y gama de dispositivos.
 - **[IDEA]** Objetivo de FPS, memoria y calidad gráfica.
@@ -249,4 +244,4 @@ Si la extensión no compila, falla en Android, no cumple 16 KB o no ofrece resul
 | Fecha | Estado | Entrada |
 |---|---|---|
 | 2026-12-25 | [TERMINADO] | Investigación comparativa documental de Godot, Unity y Unreal para el objetivo Android. |
-| 2026-12-25 | [PROPUESTA] | Godot 4.8 como candidato principal, pendiente de aprobación del director y prueba Android. |
+| 2026-12-25 | [APROBADO] | Godot 4.8 estable como motor de producción y Voxel Tools GDExtension v1.7x como tecnología voxel adoptada, tras pruebas Android y aprobación expresa del director. |
