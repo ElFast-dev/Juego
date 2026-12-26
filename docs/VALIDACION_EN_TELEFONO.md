@@ -5,7 +5,7 @@
 
 ## APK que debe utilizarse
 
-Usa `voxel-android-gradle-debug.apk` del artefacto GitHub Actions `voxel-android-test-apk`.
+Usa el archivo `voxel-android-gradle-debug.apk` adjunto en este chat. También está en el artefacto GitHub Actions `voxel-android-test-apk` (ID 17881177388, disponible hasta el 25 de enero de 2027).
 
 Incluye:
 - ABI `arm64-v8a` para teléfonos Android ARM64.
@@ -16,6 +16,8 @@ Incluye:
 No utilices el APK precompilado histórico: esa variante produjo SIGBUS en el emulador de 16 KB.
 
 ## Verificar la descarga
+
+SHA-256 del APK adjunto: `a5aedc58719f7673ed4104ec759e9545b2133eb2f8e02d7ad42fd6efbf64710f`.
 
 Junto al APK se publica `voxel-android-gradle-debug.apk.sha256`. En una computadora con SHA-256 disponible puedes verificarlo así:
 
