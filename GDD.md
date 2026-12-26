@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** preproducción; prototipo de exploración Android en desarrollo.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 2.7  
+> **Versión del documento:** 2.8  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -197,7 +197,8 @@ No se ha aprobado una dirección artística o sonora detallada. No se generarán
 ### 12.2. Decisiones técnicas aprobadas y pendientes
 
 - **[APROBADO]** Godot 4.8 estable como motor de producción del proyecto.
-- **[APROBADO]** Voxel Tools GDExtension v1.7x como tecnología voxel adoptada para el desarrollo.- **[APROBADO]** Exportación Android mediante Gradle con bibliotecas nativas sin comprimir (`gradle_build/compress_native_libraries=false`) como configuración base validada para 16 KB.
+- **[APROBADO]** Voxel Tools GDExtension v1.7x como tecnología voxel adoptada para el desarrollo.
+- **[APROBADO]** Exportación Android mediante Gradle con bibliotecas nativas sin comprimir (`gradle_build/compress_native_libraries=false`) como configuración base validada para 16 KB.
 - **[IDEA]** Seleccionar lenguaje y herramientas de desarrollo.
 - **[IDEA]** Definir versión mínima de Android, gama de dispositivos y objetivos de rendimiento.
 - **[IDEA]** Definir renderizador móvil, compatibilidad de GPU y requisitos de memoria de 16 KB.
@@ -260,6 +261,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [TERMINADO] | Corrección de aparición validada en CI y confirmada físicamente: el director informó que la APK abre, aparece sobre los bloques y permite caminar. | GitHub Actions 51887459720; artifact 17888089655; APK SHA-256 `76ed1fa18e8d61320659b47e5db2d5da8bc77e6b7d6cbf36d6f8e5b821de87f0`; confirmación del director. |
 | 2026-12-25 | [APROBADO] | Ocultar el terreno hasta procesar las mallas de todo el volumen inicial, añadir salto táctil y por barra espaciadora, y retirar los rótulos de ayuda del HUD. | Aprobación expresa del director en el chat. |
 | 2026-12-25 | [TERMINADO] | Mallas iniciales completas antes de mostrar el terreno; botón de salto táctil y barra espaciadora; textos de ayuda eliminados. CI headless y emulador Android 16 KB pasan. | GitHub Actions 51893144729; artifact 17890698238; APK SHA-256 `7b0f3f45206e71e2730f1624f6c8fac3f44133d171925c958850ed2cdbce4d3c`; commit `ca8540e`. |
+| 2026-12-25 | [TERMINADO] | El director confirmó que la APK con carga sincronizada, salto táctil y HUD sin rótulos funciona correctamente en su teléfono Android físico. | Confirmación del director tras probar el artefacto 17890698238 (workflow 51893144729). |
 
 
 ## 25. Prototipo de exploración en primera persona para Android
@@ -318,7 +320,7 @@ El director confirmó el 2026-12-25 que instaló la APK DEBUG corregida en su te
 - Permitir también salto con la barra espaciadora en escritorio.
 - Retirar los textos «MOVER» y «DESLIZA PARA MIRAR», conservando joystick y gesto de cámara.
 
-**[TERMINADO] Implementación y validación automatizada de estas mejoras**
+**[TERMINADO] Implementación y validación automatizada y física de estas mejoras**
 - `VoxelViewer.view_distance` se amplía a 40, dentro del límite de `VoxelTerrain.max_view_distance`, para cubrir el mapa inicial finito de 18 bloques.
 - `VoxelTerrain.is_area_meshed()` se comprueba sobre `VoxelTerrain.bounds`; el terreno se mantiene invisible hasta que todo ese volumen se haya procesado.
 - El raycast de aparición sigue siendo una comprobación independiente, porque el estado de malla no garantiza por sí solo que la colisión física ya esté disponible.
@@ -326,10 +328,9 @@ El director confirmó el 2026-12-25 que instaló la APK DEBUG corregida en su te
 - La CI exige marcadores separados para mallas iniciales, salto táctil/teclado, colisión de aparición y arranque del prototipo.
 - GitHub Actions [51893144729](https://github.com/ElFast-dev/Juego/actions/runs/51893144729) completó los dos jobs con `success`: headless, validación estática ARM64 y emulador Android API 36 x86_64 con páginas de 16 KB. Los marcadores `VOXEL_INITIAL_TERRAIN_MESHES: PASS`, `VOXEL_MOBILE_CONTROLS: PASS`, `VOXEL_PLAYER_SPAWN_COLLISION: PASS` y `VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS` aparecen en los registros.
 - APK DEBUG: `juego-android-exploration-debug.apk`, 171.146.055 bytes, ARM64-v8a y x86_64, target SDK 36, seis bibliotecas nativas sin compresión. Artefacto `juego-android-exploration-debug`, ID `17890698238`, retenido hasta el 25 de enero de 2027. SHA-256: `7b0f3f45206e71e2730f1624f6c8fac3f44133d171925c958850ed2cdbce4d3c`. El ZIP del artefacto pasó `unzip -t`; el checksum incluido se verificó con `sha256sum -c` y devolvió `OK`.
-- La validación física anterior confirma que el spawn y el movimiento funcionan en el teléfono del director. El botón de salto de esta nueva build y la mejora visual de carga aún requieren comprobación en ese teléfono.
+- El director confirmó que esta misma build fue probada en su teléfono y que todo funciona correctamente, incluyendo la carga visual del terreno, el salto y los controles sin rótulos. La confirmación física cierra la validación del alcance aprobado.
 
-**[IDEA] Evaluación física y rendimiento pendientes**
-- Probar el botón de salto y la estabilidad visual en el teléfono del director.
+**[IDEA] Evaluación de rendimiento pendiente**
 - Medir FPS, memoria, temperatura y consumo cuando se defina un dispositivo objetivo representativo.
 
 

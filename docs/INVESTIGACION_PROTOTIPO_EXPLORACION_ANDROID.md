@@ -110,3 +110,8 @@ El botón tiene un área táctil algo mayor que el círculo visible para facilit
 - Voxel Tools `VoxelViewer`: `view_distance` determina hasta dónde se generan vóxeles, y `requires_visuals` solicita la creación de mallas: https://voxel-tools.readthedocs.io/en/latest/api/VoxelViewer/
 - Godot `CharacterBody3D`: `is_on_floor()` permite limitar el salto al contacto con una superficie: https://docs.godotengine.org/en/4.8/classes/class_characterbody3d.html
 - Godot, tutorial de salto en 3D: https://docs.godotengine.org/en/4.8/getting_started/first_3d_game/06.jump_and_squash.html
+
+
+## 12. Validación física final de carga y controles
+
+El director confirmó el 2026-12-25 que la APK DEBUG del artefacto `17890698238` (workflow `51893144729`) funciona correctamente en su teléfono Android. Quedaron aceptados físicamente el procesamiento del terreno antes de mostrarlo, el botón de salto y la retirada de los textos de ayuda. Esta confirmación complementa las pruebas headless y el emulador Android API 36 x86_64 de 16 KB; no aporta mediciones de FPS, memoria, temperatura o batería.
