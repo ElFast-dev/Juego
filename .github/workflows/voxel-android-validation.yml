@@ -239,3 +239,78 @@ jobs:
           disable-animations: true
           script: >-
             set -eu; APK="$GITHUB_WORKSPACE/$PROJECT_PATH/build/voxel-android-gradle-debug.apk"; echo "Esperando conexión ADB y comprobando el tamaño de página..."; adb devices; PAGE_SIZE="$(adb shell getconf PAGE_SIZE 2>/dev/null | tr -d '\r' | tr -d '[:space:]' || true)"; echo "Android emulator getconf PAGE_SIZE: ${PAGE_SIZE:-no disponible}"; if [ "$PAGE_SIZE" != "16384" ]; then PAGE_INFO="$(adb shell "grep -m 1 '^KernelPageSize:' /proc/self/smaps" 2>/dev/null | tr -d '\r' || true)"; echo "Android emulator KernelPageSize: ${PAGE_INFO:-no disponible}"; case "$PAGE_INFO" in *"16 kB"*) PAGE_SIZE="16384" ;; *"4 kB"*) PAGE_SIZE="4096" ;; *) PAGE_SIZE="" ;; esac; fi; if [ "$PAGE_SIZE" != "16384" ]; then echo "No se pudo confirmar un tamaño de página de 16 KB. Valor detectado: ${PAGE_SIZE:-desconocido}"; exit 1; fi; echo "Android emulator page size confirmed: $PAGE_SIZE"; echo "Instalando el APK: $APK"; adb install "$APK"; adb logcat -c; echo "Lanzando la aplicación de prueba..."; adb shell monkey -p "$ANDROID_PACKAGE" 1; for attempt in $(seq 1 30); do if adb logcat -d | grep -Fq "VOXEL_ANDROID_SMOKE_TEST: PASS"; then echo "VOXEL_ANDROID_EMULATOR_TEST: PASS"; exit 0; fi; if adb logcat -d | grep -Fq "VOXEL_ANDROID_SMOKE_TEST: FAIL"; then break; fi; sleep 2; done; adb logcat -d; echo "No se encontró el resultado correcto de la prueba voxel en el emulador."; exit 1
+
+      - name: Preparar paquete descargable para prueba en teléfono
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$PROJECT_PATH/build/voxel-android-gradle-debug.apk"
+          test -s "$APK"
+          sha256sum "$APK" | tee "$APK.sha256"
+          cat > "$PROJECT_PATH/build/voxel-android-install.txt" <<'EOF'
+          Voxel Colony — APK de prueba técnica
+
+          Esta es una compilación DEBUG para pruebas. No es una versión final ni una publicación de Google Play.
+          Arquitecturas incluidas: ARM64-v8a y x86_64.
+          Exportación: Godot 4.8 + Voxel Tools GDExtension 1.7x, Gradle.
+          Android target SDK: 36.
+          Requiere permitir la instalación de aplicaciones desde el navegador o gestor de archivos que descargue el APK.
+
+          Instalación:
+          1. Descarga el archivo .apk en tu teléfono Android.
+          2. Ábrelo desde Descargas o desde el aviso del navegador.
+          3. Si Android lo solicita, permite temporalmente instalar aplicaciones desde esa fuente.
+          4. Pulsa Instalar y luego Abrir.
+          5. Es una escena de prueba técnica, no el videojuego terminado.
+
+          Si una versión anterior está instalada con otra clave de depuración, Android puede pedir desinstalarla antes.
+          EOF
+
+      - name: Publicar APK Gradle para descargar
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: voxel-android-test-apk
+          path: |
+            prototypes/voxel_android/build/voxel-android-gradle-debug.apk
+            prototypes/voxel_android/build/voxel-android-gradle-debug.apk.sha256
+            prototypes/voxel_android/build/voxel-android-install.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  arm64-static-validation:
+    name: Verificación nativa ARM64 en runner gratuito
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Confirmar arquitectura nativa del runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "aarch64"
+          python3 - <<'PY'
+          import platform
+          print(f"Native CI host: {platform.machine()}")
+          print("ARM64_NATIVE_RUNNER: PASS")
+          PY
+
+      - name: Descargar Voxel Tools GDExtension fijada
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://github.com/Zylann/godot_voxel/releases/download/v1.7x/GodotVoxelExtension.zip" \
+            --output "$RUNNER_TEMP/GodotVoxelExtension.zip"
+          echo "600737572a5e25541ba6f503e842a3717ba19afafa5474510a6ceff995a1d2d8  $RUNNER_TEMP/GodotVoxelExtension.zip" | sha256sum --check -
+          unzip -q "$RUNNER_TEMP/GodotVoxelExtension.zip" -d prototypes/voxel_android
+
+      - name: Verificar binarios Android ARM64 y alineación de 16 KB desde host ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 prototypes/voxel_android/scripts/verify_android_libraries.py --project prototypes/voxel_android
+
+
