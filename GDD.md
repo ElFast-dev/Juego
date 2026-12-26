@@ -197,8 +197,9 @@ No se ha aprobado una dirección artística o sonora detallada. No se generarán
 ### 12.2. Decisiones técnicas pendientes
 
 - **[APROBADO]** Godot 4.8 estable como candidato de motor para la prueba técnica; no constituye todavía la elección definitiva del motor de producción.
+- **[PROPUESTA]** Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción, pendiente de aprobación expresa del director y de perfilado de rendimiento a escala.
 - **[APROBADO]** Voxel Tools GDExtension v1.7x como primera tecnología voxel que se validará.
-- **[IDEA]** Confirmar el motor definitivo después de completar las pruebas técnicas.
+- **[PROPUESTA]** La recomendación de adoptar Godot 4.8 + Voxel Tools está presentada en las secciones 20 y 23; la aprobación definitiva sigue pendiente del director.
 - **[IDEA]** Seleccionar lenguaje y herramientas de desarrollo.
 - **[IDEA]** Definir versión mínima de Android, gama de dispositivos y objetivos de rendimiento.
 - **[IDEA]** Definir renderizador móvil, compatibilidad de GPU y requisitos de memoria de 16 KB.
@@ -251,8 +252,6 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [TERMINADO] | Se publicó y verificó una nueva APK universal (171.130.374 bytes, SHA-256 `b0195f1ff2ad66b7050e2113a45df99382cebc47d413e41db8188ce8cc4d9b64`); sus comprobaciones estáticas y empaquetado Gradle pasaron. | GitHub Actions 51870598047, artifact 17881194864. |
 | 2026-12-25 | [TERMINADO] | Prueba de arranque ARM64 físico completada según reporte del director: instaló y abrió sin fallos reportados; observó la escena mínima con superficie blanca y fondo gris. | Reporte del director en el chat; escena `prototypes/voxel_android/tests/voxel_smoke.gd`. |
 | 2026-12-25 | [PROPUESTA] | Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción; rendimiento a escala aún pendiente de perfilado. | Recomendación técnica tras pruebas CI y teléfono ARM64 físico. |
-| 2026-12-25 | [TERMINADO] | Prueba de arranque ARM64 físico completada según reporte del director: instaló y abrió sin fallos reportados; observó la escena mínima con superficie blanca y fondo gris. | Reporte del director en el chat; escena `prototypes/voxel_android/tests/voxel_smoke.gd`. |
-| 2026-12-25 | [PROPUESTA] | Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción; rendimiento a escala aún pendiente de perfilado. | Recomendación técnica tras pruebas CI y teléfono ARM64 físico. |
 
 ---
 
@@ -288,6 +287,7 @@ La documentación de Voxel Tools advierte que GDExtension es una incorporación 
 - Inspección de bibliotecas Android ARM64 y x86_64 y de sus segmentos ELF para compatibilidad con páginas de 16 KB.
 - Exportación de APK con SDK objetivo 36.
 - Instalación y ejecución en un emulador Android API 36 con páginas de memoria de 16 KB.
+- Instalación y arranque básico en un teléfono Android ARM64 físico.
 - Comparación de exportación precompilada y Gradle para validar el empaquetado de bibliotecas nativas.
 
 **[TERMINADO]** El alcance anterior se completó mediante el workflow de GitHub Actions 51867158308. El APK Gradle se instaló y ejecutó en el emulador; Godot inicializó Vulkan y la CI detectó el marcador de éxito del test voxel en Logcat.
@@ -305,7 +305,7 @@ Informe: [docs/RESULTADO_VALIDACION_GODOT_ANDROID.md](docs/RESULTADO_VALIDACION_
 
 ## 18. Resultado de la validación Android
 
-**[TERMINADO]** La ejecución completa que demuestra el resultado es [GitHub Actions 51867158308](https://github.com/ElFast-dev/Juego/actions/runs/51867158308).
+**[TERMINADO]** La ejecución más reciente que demuestra el resultado es [GitHub Actions 51870598047](https://github.com/ElFast-dev/Juego/actions/runs/51870598047); completó ambos jobs con `success`.
 
 ### Comprobaciones superadas
 
@@ -382,6 +382,8 @@ Adoptar Godot 4.8 estable y Voxel Tools GDExtension v1.7x como base tecnológica
 - Opciones del exportador Android: https://docs.godotengine.org/en/4.8/classes/class_editorexportplatformandroid.html
 - Android — empaquetado de bibliotecas nativas: https://developer.android.com/build/releases/past-releases/agp-3-6-0-release-notes
 - Android — páginas de memoria de 16 KB: https://developer.android.com/guide/practices/page-sizes
+- Godot 4.8 — color de limpieza predeterminado del viewport: https://docs.godotengine.org/en/4.8/classes/class_projectsettings.html
+- Voxel Tools v1.7x — modelos cúbicos, atlas y materiales: https://github.com/Zylann/godot_voxel/blob/v1.7x/doc/source/blocky_terrain.md
 
 
 ## 22. Validación ARM64 en CI y entrega de APK para teléfono
