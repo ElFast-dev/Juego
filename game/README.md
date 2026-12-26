@@ -69,17 +69,17 @@ La CI comprueba el arranque headless, la separación entre dedo de edición y de
 Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **Desinstala la build DEBUG anterior antes de instalar una nueva**, ya que se reutiliza el identificador provisional `org.elfast.juego.dev` y Android no admite actualizar entre claves diferentes. Esta operación elimina los datos de esa instalación.
 
 
-### APK DEBUG vigente — corrección de minería cercana
+### APK DEBUG vigente — arrastre de minería y rotura del bloque inferior
 
-La ejecución [GitHub Actions #34](https://github.com/ElFast-dev/Juego/actions/runs/51912484162) completó ambos trabajos con `success`.
+La ejecución [GitHub Actions #38](https://github.com/ElFast-dev/Juego/actions/runs/51915501820) completó ambos trabajos con **success**, incluida la instalación y el arranque en el emulador Android API 36 x86_64 con páginas de 16 KB.
 
-- Artefacto: `juego-android-exploration-debug` (ID `17898760804`).
-- Archivo: `juego-android-exploration-debug.apk`.
-- Tamaño: **171.163.307 bytes**.
-- SHA-256: `1b718109deaedefc1271ef588138a58aa84305a023e12383a8b2454ba796139a`.
-- ABI ARM64-v8a y x86_64; target SDK 36; bibliotecas nativas sin compresión y ELF compatibles con 16 KB.
+- Artefacto: juego-android-exploration-debug (ID 17899895205).
+- Archivo: juego-android-exploration-debug.apk.
+- Tamaño: **171.163.907 bytes**.
+- SHA-256: a40e433f2c8237bb920465b0cebefcd4a89746ee0a50bac7f6e212da7a82a4d8.
+- ABI ARM64-v8a y x86_64; target SDK 36; bibliotecas nativas sin compresión y compatibles con ELF de 16 KB.
 - Retención hasta el **25 de enero de 2027**.
 
-La CI headless confirmó la cápsula de 1,85 m, minería a 0,5 m del eje del jugador, rotura consecutiva de dos bloques en una misma pulsación, arrastre del dedo al bloque contiguo y rotura del bloque bajo los pies. El emulador Android API 36 x86_64 con páginas de 16 KB instaló y arrancó la misma APK. El ZIP pasó `unzip -t` y el checksum incluido se verificó con `sha256sum -c`.
+La CI headless confirmó la minería cercana, rotura consecutiva de dos bloques, arrastre del mismo dedo hacia el bloque contiguo sin cancelar la interacción y rotura del bloque bajo los pies. El emulador registró VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS. El ZIP pasó unzip -t y el checksum se verificó con sha256sum -c.
 
-**Instalación:** desinstala la APK DEBUG anterior antes de instalar esta, ya que cada ejecución de CI usa una clave de firma temporal distinta. La validación táctil física sigue pendiente.
+**Instalación:** desinstala la APK DEBUG anterior antes de instalar esta, ya que cada ejecución de CI usa una clave de firma temporal distinta. La validación táctil física en el teléfono del director sigue pendiente.

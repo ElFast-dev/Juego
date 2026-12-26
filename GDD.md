@@ -648,27 +648,25 @@ El informe comparativo y las fuentes de diseño se registran en [docs/INVESTIGAC
 - La cápsula de Godot utiliza 1,85 m de altura total y conserva el radio técnico de 0,34 m ya usado por el prototipo. El radio no representa una decisión adicional sobre la anchura visual del personaje.
 - La cámara permanece a 1,62 m sobre la base del personaje; esta altura visual no cambia la medida total de la cápsula.
 
-**[EN DESARROLLO] Corrección del picado cercano**
+**[TERMINADO] Corrección del picado cercano**
 - Se elimina la antigua protección basada en una caja AABB de 1,04 m de ancho y 1,98 m de alto, que rechazaba bloques cercanos aunque no invadieran el cuerpo real.
 - La protección corporal se calcula con la distancia entre el eje de la cápsula vertical y la caja del vóxel. Solo se impide romper o colocar cuando el bloque penetra la cápsula real.
-- La protección del bloque que sostiene los pies se comprueba por separado, usando su cara superior y el radio real de la base. De este modo no se permite quitar el suelo bajo el jugador, pero sí picar el bloque lateral que está a 0,5 m del centro.
+- El bloque de apoyo bajo los pies ya no tiene protección especial y se puede romper; al desaparecer, el jugador cae por gravedad.
 - El rayo de Voxel Tools continúa trabajando en coordenadas mundiales y entrega la distancia hasta la superficie impactada; la dificultad de corta distancia procedía de la protección local demasiado amplia, no de un alcance mínimo impuesto por el raycast.
-- Mantener la pulsación debe permitir una secuencia de bloques: al desaparecer el primero, el rayo vuelve a encontrar el siguiente bloque de la línea y empieza su temporizador de rotura.
+- La pulsación mantenida puede continuar de un bloque a otro, y el dedo de edición puede desplazarse a un bloque lateral sin levantarlo.
 
 **[TERMINADO] Pruebas de regresión — 2026-12-26**
 - La cápsula física de la escena y la altura del controlador coinciden en **1,85 m**, con radio de 0,34 m.
 - El bloque de prueba situado a **0,5 m** del eje del personaje queda fuera de la cápsula real y se puede seleccionar/romper sin alejarse.
-- En una misma interacción mantenida, el primer bloque pasa a aire, el rayo avanza al segundo bloque y el segundo también se rompe sin levantar el dedo.
-- El bloque que sostiene los pies continúa protegido; la colocación bajo el jugador durante un salto sigue siendo válida.
-- GitHub Actions [run #34](https://github.com/ElFast-dev/Juego/actions/runs/51912484162), commit `b21c1e7fb51deadfc9d638225ebc51d196d098c1`: ambos trabajos terminaron con `success`. Pasaron los marcadores `VOXEL_PLAYER_SCALE_1_85M: PASS`, `VOXEL_CLOSE_RANGE_BREAK: PASS`, `VOXEL_CONTINUOUS_BREAK_SEQUENCE: PASS`, `VOXEL_PLAYER_SUPPORT_PROTECTION: PASS` y `VOXEL_PLACE_UNDER_AIRBORNE_PLAYER: PASS`.
-- El emulador Android API 36 x86_64 con páginas de 16 KB instaló y arrancó la misma APK. La validación estática ARM64 y la exportación Gradle sin comprimir también pasaron.
-- Artefacto APK DEBUG: `juego-android-exploration-debug`, ID `17898760804`, archivo `juego-android-exploration-debug.apk`, tamaño **171.163.307 bytes**, SHA-256 `1b718109deaedefc1271ef588138a58aa84305a023e12383a8b2454ba796139a`. Retención hasta el **25 de enero de 2027**. El ZIP y el checksum interno se verificaron localmente; `unzip -t` no encontró errores y `sha256sum -c` devolvió `OK`.
+- En una misma interacción mantenida, el primer bloque pasa a aire, el dedo se desplaza al bloque contiguo, el rayo selecciona el segundo y también se rompe sin levantar el dedo.
+- El bloque que sostiene los pies se rompe correctamente en la prueba; el código restaura la celda después para no modificar el mundo inicial.
+- GitHub Actions [run #38](https://github.com/ElFast-dev/Juego/actions/runs/51915501820), commit b577a1ea14368e5e5691e51ef85b60f71c1be5db: ambos trabajos terminaron con **success**. Pasaron los marcadores VOXEL_PLAYER_SCALE_1_85M, VOXEL_CLOSE_RANGE_BREAK, VOXEL_CONTINUOUS_BREAK_SEQUENCE, VOXEL_DRAG_TO_ADJACENT_BREAK y VOXEL_PLAYER_SUPPORT_BREAK.
+- El emulador Android API 36 x86_64 con páginas de 16 KB instaló y arrancó la APK; el registro incluye VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS. La validación ARM64, exportación Gradle, alineación de APK y bibliotecas nativas sin compresión también pasaron.
+- Artefacto APK DEBUG: juego-android-exploration-debug, ID 17899895205, archivo juego-android-exploration-debug.apk, tamaño **171.163.907 bytes**, SHA-256 a40e433f2c8237bb920465b0cebefcd4a89746ee0a50bac7f6e212da7a82a4d8. Retención hasta el **25 de enero de 2027**. ZIP sin errores y checksum interno verificado con sha256sum -c.
 
-**Pendiente:** el director debe confirmar en su teléfono que puede romper bloques pegados al cuerpo y picar varios bloques consecutivos sin volver a levantar el dedo. La prueba de emulador no sustituye esa validación táctil física.
+**Pendiente:** el director debe confirmar la comodidad del gesto y la caída al romper el suelo en su teléfono Android físico. La CI y el emulador no sustituyen la validación táctil física.
 
 Investigación técnica: [docs/INVESTIGACION_ROTURA_CORTA_DISTANCIA.md](docs/INVESTIGACION_ROTURA_CORTA_DISTANCIA.md).
-
-
 ## 28. Arrastre de minería y rotura del bloque bajo los pies
 
 **[APROBADO] Comportamiento táctil solicitado el 2026-12-26**
@@ -678,12 +676,13 @@ Investigación técnica: [docs/INVESTIGACION_ROTURA_CORTA_DISTANCIA.md](docs/INV
 - El bloque situado directamente debajo de los pies del jugador también se puede romper. Al quitar el apoyo, la gravedad debe hacer que el jugador caiga; no se mantiene una protección artificial del suelo.
 - La cápsula de 1,85 m y radio técnico 0,34 m continúa impidiendo romper o colocar bloques que atraviesen el cuerpo.
 
-**[EN DESARROLLO] Implementación y pruebas**
+**[TERMINADO] Implementación y pruebas — 2026-12-26**
 - Después de 0,18 s de interacción, el dedo de edición queda dedicado a minería y su desplazamiento actualiza la coordenada de selección; un segundo dedo independiente conserva el control de cámara.
 - El temporizador de 0,7 s se reinicia cuando el objetivo cambia de bloque. No se exige levantar el dedo entre bloques.
 - Se sustituyó la prueba de protección del bloque de apoyo por una prueba que rompe temporalmente ese bloque, verifica que pasa a aire y lo restaura para no modificar el terreno inicial.
 - Prueba nueva de integración: rompe el primer bloque, arrastra el mismo contacto más de 18 px hasta el lateral, verifica que el rayo selecciona el bloque contiguo y rompe el segundo manteniendo la interacción activa.
 - Marcadores nuevos exigidos por CI/emulador: VOXEL_DRAG_TO_ADJACENT_BREAK: PASS y VOXEL_PLAYER_SUPPORT_BREAK: PASS.
+- GitHub Actions run #38 y el emulador Android API 36 de 16 KB pasaron con los marcadores nuevos. La APK se publicó como artefacto 17899895205.
 - La comprobación automática no sustituye la validación táctil en un teléfono Android físico.
 
 El código se encuentra en game/scripts/first_person_player.gd; las pruebas están en game/scripts/production_bootstrap.gd.

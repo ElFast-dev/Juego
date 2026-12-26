@@ -105,3 +105,11 @@ API de entrada documentada por Godot:
 - InputEventScreenTouch.index identifica el contacto cuya pulsación/liberación se procesa: https://docs.godotengine.org/en/4.8/classes/class_inputeventscreentouch.html
 
 La CI y el emulador deben pasar los dos marcadores nuevos. La confirmación final de la comodidad táctil sigue pendiente en el teléfono Android físico.
+
+## 8. Resultado de CI y APK actual — 2026-12-26
+
+La ejecución [GitHub Actions #38](https://github.com/ElFast-dev/Juego/actions/runs/51915501820) completó ambos trabajos con éxito. Los registros de Godot incluyen los marcadores VOXEL_DRAG_TO_ADJACENT_BREAK: PASS y VOXEL_PLAYER_SUPPORT_BREAK: PASS. El emulador Android API 36 x86_64 con páginas de 16 KB registró VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS.
+
+APK DEBUG publicada: artefacto juego-android-exploration-debug, ID 17899895205, tamaño 171.163.907 bytes, SHA-256 a40e433f2c8237bb920465b0cebefcd4a89746ee0a50bac7f6e212da7a82a4d8. Retención hasta el 25 de enero de 2027. El ZIP pasó unzip -t y el archivo de checksum interno pasó sha256sum -c.
+
+La CI valida la lógica y el arranque Android, pero la comodidad del arrastre y la caída al retirar el suelo aún requieren confirmación en un teléfono físico.
