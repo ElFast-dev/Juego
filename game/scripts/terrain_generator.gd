@@ -57,4 +57,4 @@ func _generate_block(out_buffer: VoxelBuffer, origin_in_voxels: Vector3i, lod: i
 					voxel_type = GRASS
 				elif world_y >= surface - DIRT_DEPTH:
 					voxel_type = DIRT
-				out_buffer.set_voxel(voxel_type, Vector3i(x, y, z), CHANNEL_TYPE)
+				out_buffer.set_voxel(voxel_type, x, y, z, CHANNEL_TYPE)
