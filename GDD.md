@@ -1,8 +1,8 @@
 # GDD — Documento de diseño del videojuego
 
-> **Estado del proyecto:** preproducción; prototipo de exploración Android operativo; revisión de controles táctiles e interacción voxel en desarrollo tras el reporte de fallos en teléfono; desarrollo del juego de gestión aún no iniciado.  
+> **Estado del proyecto:** preproducción; prototipo de exploración Android operativo; revisión de controles táctiles implementada y verificada automáticamente en CI/emulador, pendiente de validación física del director; desarrollo del juego de gestión aún no iniciado.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 3.6  
+> **Versión del documento:** 3.7  
 > **Última actualización:** 2026-12-26  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -584,6 +584,7 @@ Documentación: [game/README.md](game/README.md).
 **[APROBADO] Reglas de juego**
 - El jugador selecciona el bloque desde la coordenada exacta del contacto de pantalla; no se utiliza una mira fija.
 - El contacto puede empezar en cualquier área libre de controles táctiles. El joystick y el botón de salto conservan prioridad en sus zonas.
+- La zona reservada del joystick es circular, con radio táctil de 1,55 veces el radio dibujado; no bloquea toda la esquina inferior izquierda.
 - La zona reservada del joystick se limita a una hitbox circular de 1,55 veces el radio visible, en lugar de bloquear toda la esquina inferior izquierda. El espacio restante vuelve a estar disponible para seleccionar bloques mientras otro dedo mueve al personaje.
 - Un toque breve sobre una cara coloca césped (ID 1) en la celda contigua devuelta por `VoxelRaycastResult.previous_position`.
 - Mantener la pulsación rompe el bloque devuelto por `VoxelRaycastResult.position`.
@@ -616,5 +617,15 @@ Documentación: [game/README.md](game/README.md).
 - Remallado de terreno y comprobación Android API 36 de 16 KB.
 - La aprobación automática no sustituye la validación de los gestos en el teléfono del director.
 
-El informe comparativo y las fuentes de diseño se registran en [docs/INVESTIGACION_CONTROLES_TACTILES_ANDROID.md](docs/INVESTIGACION_CONTROLES_TACTILES_ANDROID.md). El resultado de la nueva CI y la APK se añadirán una vez que la ejecución de esta revisión termine.
+**[TERMINADO] Verificación automatizada de la revisión táctil — 2026-12-26**
+- GitHub Actions [run #30](https://github.com/ElFast-dev/Juego/actions/runs/51909599223), commit de código `4dc829c861fa60cd42973e99613ffed69e07ffbf`: ambos trabajos terminaron con `success`.
+- Validación headless: separación dedo de edición/cámara, clasificación de arrastre, zonas de joystick, cancelación de toque intermedio, colocación durante movimiento/salto, alcance 8, rotura sin cubo verde, protección de apoyo y construcción bajo el jugador en el aire.
+- Emulador Android API 36 x86_64 con páginas de 16 KB: instalación y arranque confirmados.
+- Validación estática ARM64: bibliotecas nativas ARM64-v8a y x86_64, ELF 16 KB y APK Gradle con bibliotecas nativas sin comprimir.
+- Artefacto APK DEBUG: `juego-android-exploration-debug`, ID `17896704342`, retención hasta el **25 de enero de 2027**.
+- Archivo `juego-android-exploration-debug.apk`, tamaño **171.159.415 bytes**, SHA-256 `2aee29e1243d3831983d64cdd95495f17948af0000ce42bf284f042060b5fb97`.
+
+La validación automatizada no sustituye la prueba táctil en el teléfono del director, que sigue pendiente. La retirada del cubo temporal verde puede dejar visible un hueco fugaz mientras Voxel Tools regenera las mallas; el comportamiento visual y el rendimiento se deben evaluar en el dispositivo físico.
+
+El informe comparativo y las fuentes de diseño se registran en [docs/INVESTIGACION_CONTROLES_TACTILES_ANDROID.md](docs/INVESTIGACION_CONTROLES_TACTILES_ANDROID.md).
 

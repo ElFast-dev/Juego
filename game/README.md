@@ -1,6 +1,6 @@
 # Proyecto de producción
 
-**Estado:** [EN DESARROLLO] — prototipo de exploración validado físicamente; correcciones de interacción directa validadas en CI/emulador, pendiente de confirmación en teléfono físico. El desarrollo del juego de gestión aún no ha comenzado.
+**Estado:** [EN DESARROLLO] — revisión de controles táctiles verificada en CI y emulador Android; validación física pendiente. El desarrollo del juego de gestión aún no ha comenzado.
 
 El proyecto principal está en este directorio y permanece separado de `prototypes/voxel_android/`, la prueba técnica histórica.
 
@@ -26,11 +26,11 @@ El proyecto principal está en este directorio y permanece separado de `prototyp
 
 ## Interacción voxel y controles táctiles
 
-La nueva revisión separa el dedo de edición del dedo de cámara. El dedo que pulsa conserva la coordenada del bloque y no gira la vista; un segundo dedo puede mover la cámara y el rayo de edición se recalcula con la nueva orientación. Un arrastre de un solo dedo superior a 18 píxeles se convierte en gesto de cámara y cancela la edición. El toque breve coloca césped (ID 1), la pulsación de 0,18–0,7 s cancela y la pulsación estable de 0,7 s rompe. Se conserva el alcance de 8 bloques.
+La revisión separa el dedo de edición del dedo de cámara. El dedo que pulsa conserva su posición de interacción y no gira la vista; un segundo dedo puede mover la cámara y el rayo se recalcula con la nueva orientación. Un arrastre de un solo dedo superior a 18 px se convierte en gesto de cámara y cancela la edición. El toque de hasta 0,18 s coloca césped (ID 1), el intervalo de 0,18–0,7 s cancela y mantener 0,7 s sobre el mismo bloque lo rompe. Se conserva el alcance de 8 bloques.
 
-**La construcción vuelve a permitirse mientras se camina, se salta y se mueve en cualquier dirección.** El joystick y salto conservan sus regiones, de modo que se puede mantener el movimiento con un dedo y tocar el mundo con otro. El bloqueo de colocación solo evita que el bloque se superponga al cuerpo; no bloquea el espacio justo bajo los pies durante un salto.
+**La construcción se permite mientras se camina, se retrocede, se desplaza lateralmente o se salta.** La zona del joystick ahora es circular (radio táctil 1,55× el radio visible) para no reservar un rectángulo enorme de pantalla. Se puede mantener el movimiento con un dedo y tocar el mundo con otro. La colocación solo se bloquea cuando el nuevo bloque se superpone al volumen del cuerpo; el espacio bajo los pies queda disponible si el jugador está suficientemente elevado.
 
-Se retiró el cubo verde temporal que aparecía al romper. Sin esa cubierta puede verse un hueco de malla durante un instante mientras Voxel Tools regenera de forma asíncrona los chunks vecinos; subir el presupuesto de remallado puede afectar los FPS y no se modifica sin mediciones. La revisión nueva está pendiente de CI y prueba física.
+Se retiró el cubo verde temporal que aparecía al romper. Sin esa cubierta puede verse un hueco de malla durante un instante mientras Voxel Tools regenera de forma asíncrona los chunks vecinos; subir el presupuesto de remallado puede afectar los FPS y no se modifica sin mediciones. La revisión superó CI y emulador (run #30); la prueba táctil en teléfono sigue pendiente.
 
 No se incluyen inventario, recogida de bloques ni guardado persistente; tampoco colonos, edificios, economía, recursos, agua, progresión ni objetivos. El alcance de 8 bloques está aprobado; el umbral de toque de 0,18 s y la rotura de 0,7 s siguen siendo parámetros técnicos de prueba.
 
@@ -67,17 +67,17 @@ La CI comprueba el arranque headless, la separación entre dedo de edición y de
 Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **Desinstala la build DEBUG anterior antes de instalar una nueva**, ya que se reutiliza el identificador provisional `org.elfast.juego.dev` y Android no admite actualizar entre claves diferentes. Esta operación elimina los datos de esa instalación.
 
 
-### APK DEBUG anterior — revisión histórica reemplazada
+### APK DEBUG vigente — revisión de controles táctiles
 
-La ejecución [GitHub Actions 51904717583](https://github.com/ElFast-dev/Juego/actions/runs/51904717583) completó ambos jobs con \`success\`.
+La ejecución [GitHub Actions #30](https://github.com/ElFast-dev/Juego/actions/runs/51909599223) completó ambos trabajos con `success`.
 
-- Artefacto: \`juego-android-exploration-debug\` (ID \`17895685569\`).
-- Archivo: \`juego-android-exploration-debug.apk\`.
-- Tamaño: **171.160.183 bytes**.
-- SHA-256: \`80376b879fd768e9a64be5f9116eaac6bed154e97982d2634460bfb3877c6be1\`.
-- ABI ARM64-v8a y x86_64; target SDK 36; seis bibliotecas nativas sin compresión y ELF compatibles con 16 KB.
+- Artefacto: `juego-android-exploration-debug` (ID `17896704342`).
+- Archivo: `juego-android-exploration-debug.apk`.
+- Tamaño: **171.159.415 bytes**.
+- SHA-256: `2aee29e1243d3831983d64cdd95495f17948af0000ce42bf284f042060b5fb97`.
+- ABI ARM64-v8a y x86_64; target SDK 36; bibliotecas nativas sin compresión y ELF compatibles con 16 KB.
 - Retención hasta el **25 de enero de 2027**.
 
-CI headless y el emulador Android API 36 x86_64 de 16 KB confirmaron los marcadores de gestos, cancelación, protección del bloque de apoyo, interacción y remeshing. El checksum interno de la APK se verificó con \`sha256sum -c\`; el ZIP y la APK pasaron \`unzip -t\`.
+La CI headless confirmó la interacción táctil y el emulador Android API 36 x86_64 de 16 KB instaló y abrió la APK. El checksum se verificó con `sha256sum -c`; el ZIP y el APK pasaron `unzip -t`. La validación física en el teléfono del director sigue pendiente.
 
-**Nota:** esta APK pertenece a la revisión anterior de controles y queda reemplazada por la compilación que publicará la CI del commit actual. Desinstala la APK DEBUG anterior antes de instalar esta nueva, porque cada ejecución de CI usa una clave de firma temporal distinta.
+**Instalación:** desinstala la APK DEBUG anterior antes de instalar esta, ya que cada ejecución de CI usa una clave de firma temporal distinta.
