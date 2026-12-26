@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 1.5  
+> **Versión del documento:** 1.6  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -194,18 +194,18 @@ No se ha aprobado una dirección artística o sonora detallada. No se generarán
 - **[APROBADO]** La calidad y la estabilidad tienen prioridad sobre la cantidad de funciones.
 - **[APROBADO]** Plataforma objetivo: Android. La versión mínima de Android, la gama de dispositivos y los requisitos de rendimiento todavía no están definidos.
 
-### 12.2. Decisiones técnicas pendientes
+### 12.2. Decisiones técnicas aprobadas y pendientes
 
-- **[APROBADO]** Godot 4.8 estable como candidato de motor para la prueba técnica; no constituye todavía la elección definitiva del motor de producción.
-- **[PROPUESTA]** Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción, pendiente de aprobación expresa del director y de perfilado de rendimiento a escala.
-- **[APROBADO]** Voxel Tools GDExtension v1.7x como primera tecnología voxel que se validará.
+- **[APROBADO]** Godot 4.8 estable como motor de producción del proyecto.
+- **[APROBADO]** Voxel Tools GDExtension v1.7x como tecnología voxel adoptada para el desarrollo.
+- **[APROBADO]** Exportación Android mediante Gradle con bibliotecas nativas sin comprimir (`gradle_build/compress_native_libraries=false`) como configuración base validada para 16 KB.
 - **[IDEA]** Seleccionar lenguaje y herramientas de desarrollo.
 - **[IDEA]** Definir versión mínima de Android, gama de dispositivos y objetivos de rendimiento.
 - **[IDEA]** Definir renderizador móvil, compatibilidad de GPU y requisitos de memoria de 16 KB.
 - **[IDEA]** Diseñar arquitectura de vóxeles, guardado, generación procedural y simulación.
 - **[IDEA]** Definir estrategia de rendimiento, pruebas y automatización.
 
-Antes de elegir tecnologías se deben investigar opciones gratuitas, licencias, capacidades, limitaciones y adecuación al proyecto. No hay motor, lenguaje, plataforma ni arquitectura técnica aprobados.
+Las decisiones aprobadas de motor y tecnología voxel quedan fijadas arriba. Todavía deben investigarse y definirse el lenguaje de scripting, el renderizador móvil definitivo, la arquitectura del mundo y los objetivos de rendimiento. Cualquier cambio posterior de motor o tecnología voxel deberá presentarse al director antes de aplicarse.
 
 ## 13. Alcance y planificación
 
@@ -221,14 +221,13 @@ No se debe iniciar una implementación de juego basándose únicamente en esta p
 
 Estas cuestiones no deben resolverse por suposición:
 
-1. ¿Apruebas la propuesta de adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción? La recomendación técnica ya está documentada, pero sigue pendiente de tu aprobación.
-2. ¿Qué acciones directas puede realizar el jugador además de dirigir la colonia?
-3. ¿Qué grado de autonomía deben tener los habitantes?
-4. ¿Qué reglas concretas debe tener el agua y qué fenómenos se simularán?
-5. ¿Qué libertad y límites tendrá la modificación del terreno?
-6. ¿Cómo se construirán, reconocerán y administrarán los edificios?
-7. ¿Qué objetivos, desafíos y progresión tendrá una partida?
-8. ¿Qué alcance debe tener el primer prototipo?
+1. ¿Qué acciones directas puede realizar el jugador además de dirigir la colonia?
+2. ¿Qué grado de autonomía deben tener los habitantes?
+3. ¿Qué reglas concretas debe tener el agua y qué fenómenos se simularán?
+4. ¿Qué libertad y límites tendrá la modificación del terreno?
+5. ¿Cómo se construirán, reconocerán y administrarán los edificios?
+6. ¿Qué objetivos, desafíos y progresión tendrá una partida?
+7. ¿Qué alcance debe tener el primer prototipo?
 
 ## 15. Registro de decisiones y cambios
 
@@ -250,6 +249,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [TERMINADO] | Se corrigió y verificó la ruta del checksum dentro del artefacto; `sha256sum -c` devuelve `OK` después de extraer el ZIP. | Commit 71f3fe5 / artifact 17881194864 de GitHub Actions 51870598047. |
 | 2026-12-25 | [TERMINADO] | Se publicó y verificó una nueva APK universal (171.130.374 bytes, SHA-256 `b0195f1ff2ad66b7050e2113a45df99382cebc47d413e41db8188ce8cc4d9b64`); sus comprobaciones estáticas y empaquetado Gradle pasaron. | GitHub Actions 51870598047, artifact 17881194864. |
 | 2026-12-25 | [TERMINADO] | Prueba de arranque ARM64 físico completada según reporte del director: instaló y abrió sin fallos reportados; observó la escena mínima con superficie blanca y fondo gris. | Reporte del director en el chat; escena `prototypes/voxel_android/tests/voxel_smoke.gd`. |
+| 2026-12-25 | [APROBADO] | Godot 4.8 estable queda adoptado como motor de producción y Voxel Tools GDExtension v1.7x como tecnología voxel del proyecto; exportación Android Gradle sin compresión nativa como base técnica validada. | Aprobación explícita del director en el chat, tras validación en CI y teléfono ARM64 físico. |
 | 2026-12-25 | [PROPUESTA] | Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción; rendimiento a escala aún pendiente de perfilado. | Recomendación técnica tras pruebas CI y teléfono ARM64 físico. |
 
 ---
@@ -265,9 +265,9 @@ Toda nueva decisión aprobada debe reflejarse aquí con su fecha y origen. Toda 
 
 Documento: [docs/INVESTIGACION_MOTOR_ANDROID.md](docs/INVESTIGACION_MOTOR_ANDROID.md).
 
-**[APROBADO]** Godot 4.8 estable queda aprobado como candidato para la prueba técnica, no como motor definitivo de producción.
+**[APROBADO]** Godot 4.8 estable queda adoptado como motor de producción, tras superar la prueba técnica y recibir la aprobación expresa del director el 2026-12-25.
 
-**[APROBADO]** Voxel Tools GDExtension v1.7x queda aprobada como primera tecnología voxel que se probará con ese candidato.
+**[APROBADO]** Voxel Tools GDExtension v1.7x queda adoptada como tecnología voxel inicial del proyecto.
 
 **[APROBADO]** Se autorizó únicamente una prueba técnica aislada para comprobar la carga de la extensión, las clases de terreno voxel, la generación y edición de un vóxel y la presencia/compatibilidad de los binarios Android ARM64 con páginas de memoria de 16 KB. Esta autorización no aprueba el inicio del juego ni nuevas mecánicas.
 
@@ -294,8 +294,8 @@ La documentación de Voxel Tools advierte que GDExtension es una incorporación 
 **[TERMINADO]** La ejecución repetida 51867408578 también completó todas las fases usando NDK 29.0.14206865 y CMake 3.22.1 instalados explícitamente. La exportación Gradle, las verificaciones y la ejecución en el emulador de 16 KB volvieron a pasar. Enlaces: [prueba inicial](https://github.com/ElFast-dev/Juego/actions/runs/51867158308) y [repetición con toolchain fijada](https://github.com/ElFast-dev/Juego/actions/runs/51867408578).
 
 **Límites que siguen vigentes**
-- Esta prueba no aprueba Godot como motor definitivo de producción.
-- No inicia la implementación del juego ni autoriza nuevas mecánicas.
+- La decisión de adoptar Godot 4.8 + Voxel Tools GDExtension v1.7x como tecnología de producción fue aprobada por el director después de completar la validación.
+- La aprobación tecnológica no inicia por sí sola la implementación del juego ni autoriza nuevas mecánicas.
 - La prueba básica de instalación y arranque en un teléfono ARM64 físico se completó según el reporte del director. No sustituye las mediciones de rendimiento, temperatura, memoria o consumo de batería.
 - El emulador CI ejecuta Android x86_64. Además, el director instaló y abrió la APK en un teléfono ARM64 físico; el modelo y la versión de Android no quedaron registrados.
 
@@ -336,7 +336,7 @@ Esta comparación confirma que la variante de empaquetado Gradle es válida para
 ### Estado de la tecnología
 
 - **[TERMINADO]** Godot 4.8 + Voxel Tools GDExtension v1.7x funcionan en la prueba Android x86_64 de 16 KB cuando se exporta mediante Gradle con bibliotecas nativas sin comprimir.
-- **[APROBADO]** Mantener esa configuración como base técnica de la siguiente fase de validación.
+- **[APROBADO]** Mantener esa configuración como base de exportación Android del proyecto: Gradle con bibliotecas nativas sin comprimir.
 - **[TERMINADO]** El director instaló y abrió la APK en un teléfono Android ARM64 físico sin cierres ni fallos reportados. Observó una superficie blanca en la parte inferior y un fondo gris en la parte superior; esa apariencia es coherente con la escena mínima descrita en la sección 23.
 - **[IDEA]** Medir rendimiento sostenido, uso de memoria, temperatura y consumo de batería cuando se defina un dispositivo objetivo representativo.
 
@@ -370,8 +370,8 @@ Estas incidencias no son fallos abiertos de la configuración Gradle validada.
 
 La prueba física confirma el arranque ARM64 en el dispositivo del director; no demuestra todavía rendimiento sostenido ni compatibilidad con 16 KB en ese teléfono concreto. El emulador CI x86_64 sí confirmó `getconf PAGE_SIZE = 16384`.
 
-**[PROPUESTA] Decisión de motor**
-Adoptar Godot 4.8 estable y Voxel Tools GDExtension v1.7x como base tecnológica de producción. La evidencia técnica cubre carga de la extensión, generación y edición voxel, exportación Android Gradle, bibliotecas ELF de 16 KB, emulador Android de 16 KB y arranque ARM64 físico. Sigue siendo necesario realizar perfilado de rendimiento con un prototipo autorizado antes de fijar objetivos de dispositivos. La aprobación final corresponde al director.
+**[APROBADO] Decisión de tecnología de producción**
+Godot 4.8 estable queda adoptado como motor de producción y Voxel Tools GDExtension v1.7x como tecnología voxel inicial, por aprobación explícita del director el 2026-12-25. La evidencia incluye carga de la extensión, generación y edición voxel, exportación Android Gradle, bibliotecas ELF de 16 KB, emulador Android de 16 KB y arranque ARM64 físico. La decisión no fija todavía el renderizador definitivo, el lenguaje de scripting ni los objetivos de rendimiento; estos deberán investigarse y definirse por separado.
 
 ## 21. Registro de fuentes técnicas
 
@@ -439,4 +439,4 @@ La observación visual es coherente con el contenido actual del smoke test: `Vox
 
 La APK de las publicaciones anteriores (workflow 51869131034 / artifact 17881177388 y workflow 51869723289 / artifact 17881182669) queda como entrega histórica y no debe confundirse con la compilación vigente indicada arriba.
 
-**Recomendación técnica [PROPUESTA]:** la evidencia ya es suficiente para recomendar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica del videojuego. La integración carga, genera y edita vóxeles, supera CI Android/API 36 de 16 KB y arranca en hardware ARM64 físico. Esta recomendación no significa que el rendimiento del juego a escala esté demostrado: faltan perfiles de CPU/GPU, memoria, temperatura y batería en dispositivos objetivo. La elección definitiva sigue requiriendo tu aprobación explícita.
+**[APROBADO] Tecnología de producción:** Godot 4.8 estable + Voxel Tools GDExtension v1.7x. El director aprobó expresamente esta combinación el 2026-12-25 después de revisar los resultados de CI, la compatibilidad ELF de 16 KB, el emulador Android API 36 y el arranque ARM64 físico. La adopción tecnológica no demuestra todavía el rendimiento de un mundo grande ni de una simulación compleja: se deberán medir CPU/GPU, memoria, temperatura y batería cuando exista un prototipo autorizado y se definan dispositivos objetivo.
