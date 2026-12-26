@@ -92,7 +92,7 @@ El workflow `.github/workflows/voxel-android-validation.yml` realiza las comprob
 2. Verificar bibliotecas Android ARM64 y x86_64.
 3. Ejecutar la prueba voxel Linux headless.
 4. Descargar y verificar las plantillas oficiales Godot 4.8.
-5. Configurar JDK 17 y Android SDK Platform 36, Build Tools 36.1.0, Command-line Tools latest, NDK 29.0.14206865 y CMake 3.22.1.
+5. Configurar JDK 17, Android Platform 36, Build Tools 36.1.0, Platform Tools, Command-line Tools latest, NDK 29.0.14206865 y CMake 3.22.1.
 6. Exportar el APK precompilado de referencia.
 7. Verificar todas las bibliotecas nativas del APK, incluida la biblioteca de Godot.
 8. Comprobar el manifiesto y el método de compresión de cada biblioteca nativa de la variante precompilada.
