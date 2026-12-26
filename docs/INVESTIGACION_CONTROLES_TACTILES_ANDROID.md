@@ -45,7 +45,7 @@ La documentación oficial de Android de Luanti describe:
 - Joystick en la zona inferior izquierda y controles de salto/agacharse en la parte inferior derecha.
 - La documentación advierte que algunos dispositivos Android antiguos solo admiten dos puntos táctiles simultáneos, por lo que ciertas combinaciones de tres contactos pueden ser imposibles.
 
-Los ajustes del proyecto documentan un umbral de movimiento de **20 píxeles** y un retardo predeterminado de pulsación larga de **400 ms**, ambos configurables.
+Los ajustes del proyecto documentan un umbral de movimiento de **20 píxeles** y un retardo predeterminado de pulsación larga de **400 ms**, ambos configurables. Mojang, por su parte, elevó a **800 ms** la demora para romper el primer bloque en un modo táctil de creativo de Minecraft Bedrock 1.19.40, precisamente para reducir roturas accidentales.
 
 **Qué aporta:** es una referencia especialmente cercana porque también es un juego voxel. Confirma que distinguir toque de pulsación larga funciona en Android y aporta valores comparativos para el umbral de movimiento y la duración de la pulsación larga. Su advertencia sobre dos puntos táctiles es importante para no diseñar una acción básica que dependa de tres dedos.
 
@@ -55,6 +55,8 @@ Fuentes oficiales:
 - Luanti, controles Android: https://github.com/luanti-org/luanti/blob/master/doc/android.md
 - Luanti, controles para jugadores móviles: https://docs.luanti.org/for-players/controls/
 - Luanti, tipos de ajustes táctiles, umbral de movimiento y retardo long-tap: https://github.com/luanti-org/luanti/blob/master/builtin/settingtypes.txt
+- Mojang, notas oficiales Minecraft Bedrock 1.19.40 (rotura inicial retardada a 800 ms): https://feedback.minecraft.net/hc/en-us/articles/10108618123405-Minecraft-1-19-40-Bedrock
+- Mojang, notas oficiales Minecraft Bedrock 1.19.50 (mejora de coordinación entre pulsaciones y cámara): https://feedback.minecraft.net/hc/en-us/articles/10833168748557-Minecraft-1-19-50-Bedrock
 - Luanti, configuración de interacción táctil: https://github.com/luanti-org/luanti/blob/master/minetest.conf.example
 
 ### 2.3 Roblox en dispositivos móviles
@@ -134,10 +136,10 @@ Referencia comunitaria:
 Luanti documenta 20 px como umbral de movimiento y 400 ms como retardo predeterminado de long-tap. Minecraft Bedrock ofrece una opción de rotura retardada en contextos compatibles. Los valores no son universales: varían con la densidad de píxeles, la resolución, la frecuencia de muestreo del panel y la comodidad del jugador.
 
 En este proyecto se conserva por ahora:
-- **18 px** para distinguir arrastre de un contacto quieto.
+- **18 px** para distinguir arrastre de un contacto quieto, muy cerca de los 20 px de referencia de Luanti.
 - **0,18 s** como duración máxima provisional para colocar.
 - **0,18–0,7 s** como intervalo de cancelación.
-- **0,7 s** de permanencia sobre el mismo voxel para romper.
+- **0,7 s** (700 ms) de permanencia sobre el mismo voxel para romper: queda entre los 400 ms de Luanti y los 800 ms utilizados por Minecraft Bedrock en su modo creativo para reducir roturas accidentales.
 
 La duración de 0,7 s todavía debe comprobarse físicamente. Una comparación futura de 0,4–0,5 s sería una propuesta de afinación, no una decisión ya adoptada.
 
