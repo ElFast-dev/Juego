@@ -21,7 +21,7 @@ El código anterior rechazaba un bloque si su AABB se intersectaba con otra AABB
 
 Una celda que empieza a 0,5 m del eje del personaje queda fuera de la cápsula de radio 0,34 m, pero sí intersecta la caja artificial de 0,52 m. Como cada vóxel mide 1 m, este margen impedía romper precisamente el bloque que está pegado al costado del jugador.
 
-La caja también mezclaba dos propósitos distintos: no atravesar el cuerpo y evitar romper el suelo de apoyo. Se separaron.
+La caja también mezclaba dos propósitos distintos: no atravesar el cuerpo y evitar romper el suelo de apoyo. La primera regla se conserva con la cápsula real; la segunda se retiró por decisión del director el 2026-12-26: el bloque bajo los pies se puede romper y el jugador cae por gravedad.
 
 ## 3. Alternativas evaluadas
 
@@ -43,7 +43,7 @@ La cápsula vertical equivale a un segmento central de longitud `altura - 2 × r
 
 **Elegida:** es una operación matemática corta, no necesita consultas de físicas, respeta el radio real y evita bloquear las esquinas vacías de la caja envolvente.
 
-La protección del apoyo se evalúa aparte: el bloque debe tener su cara superior a no más de 0,18 m por debajo de la base del jugador y su huella debe solaparse con el radio de la cápsula. Así se conserva el suelo sin prohibir picar paredes cercanas.
+La protección del apoyo dejó de existir. La validación de rotura solo comprueba que el vóxel no atraviese la cápsula corporal; de este modo el bloque bajo los pies es editable y el jugador cae si se elimina.
 
 ## 4. Raycast de Voxel Tools
 
@@ -77,10 +77,10 @@ La prueba headless:
 2. Sitúa dos bloques contiguos a 0,5 m del eje del personaje, fuera del radio físico de 0,34 m.
 3. Comprueba que el raycast selecciona el primer bloque desde la cámara.
 4. Simula una pulsación mantenida hasta romper el primero.
-5. Comprueba que el raycast avanza al segundo bloque sin cancelar el contacto.
-6. Simula otro intervalo de rotura y comprueba que el segundo también pasa a aire.
-7. Restaura ambos bloques y la transformación del jugador para no cambiar el mundo inicial.
-8. Comprueba por separado que el bloque que sostiene los pies sigue protegido y que construir bajo el jugador en el aire sigue funcionando.
+5. Simula el arrastre del mismo contacto hacia la cara del bloque adyacente y verifica que el punto de interacción sigue al dedo.
+6. Comprueba que el raycast selecciona el segundo bloque y que se rompe tras su propio intervalo, sin levantar el dedo.
+7. Restaura los dos bloques y la transformación del jugador para no alterar el mundo inicial.
+8. Coloca al jugador sobre un vóxel de prueba, rompe ese bloque de apoyo y verifica que pasa a aire; lo restaura inmediatamente y confirma que construir bajo el jugador en el aire sigue funcionando.
 
 Marcadores:
 - `VOXEL_PLAYER_SCALE_1_85M: PASS`
@@ -88,3 +88,20 @@ Marcadores:
 - `VOXEL_CONTINUOUS_BREAK_SEQUENCE: PASS`
 
 La CI Android debe exigir los mismos marcadores antes de publicar el APK. La validación automática no sustituye la prueba física: el director debe confirmar que puede picar los bloques pegados al personaje y continuar rompiendo bloques en su teléfono.
+
+
+## 7. Addendum: pasar de un bloque a otro y romper el apoyo — 2026-12-26
+
+La nueva observación del director identificó dos bloqueos independientes: el arrastre que debía cambiar el objetivo terminaba convertido en giro de cámara, y la protección del vóxel de apoyo impedía romper el bloque bajo los pies.
+
+**Cambio adoptado:** el clasificador conserva el arrastre rápido de cámara antes de completar el toque breve (0,18 s). Una vez superado ese umbral, el dedo de edición cambia de fase: mantiene la propiedad del cursor y su posición actualiza el raycast. Un segundo dedo sigue controlando la cámara. Cada objetivo nuevo reinicia solo el temporizador del bloque, no la interacción completa.
+
+Se elimina la protección especial del suelo de apoyo. La prueba mantiene la protección exacta de la cápsula: no puede romperse una celda que invada el cuerpo, pero sí la celda inferior cuyo límite superior queda debajo de la base.
+
+**Pruebas añadidas:** VOXEL_DRAG_TO_ADJACENT_BREAK: PASS (mismo contacto, arrastre >18 px, raycast al vecino, rotura consecutiva) y VOXEL_PLAYER_SUPPORT_BREAK: PASS (bloque bajo los pies pasa a aire y se restaura tras la prueba).
+
+API de entrada documentada por Godot:
+- InputEventScreenDrag.index identifica el contacto y position proporciona su ubicación actual: https://docs.godotengine.org/en/4.8/classes/class_inputeventscreendrag.html
+- InputEventScreenTouch.index identifica el contacto cuya pulsación/liberación se procesa: https://docs.godotengine.org/en/4.8/classes/class_inputeventscreentouch.html
+
+La CI y el emulador deben pasar los dos marcadores nuevos. La confirmación final de la comodidad táctil sigue pendiente en el teléfono Android físico.

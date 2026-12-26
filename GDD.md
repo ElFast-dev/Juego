@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** preproducción; prototipo de exploración Android operativo; corrección de minería a corta distancia y escala física de 1,85 m verificadas en CI y emulador Android; validación física pendiente; desarrollo del juego de gestión aún no iniciado.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 3.9  
+> **Versión del documento:** 4.0  
 > **Última actualización:** 2026-12-26  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -117,7 +117,9 @@ No se ha aprobado ningún algoritmo, dimensión, cantidad de biomas ni estructur
 - **[APROBADO]** Colocar césped (ID de bloque 1) como material inicial de prueba, tocando la cara deseada; el nuevo bloque se crea en la celda contigua correspondiente a esa cara.
 - **[APROBADO]** La selección de bloques para romper y colocar se realiza desde el punto exacto de la pantalla donde toca el jugador, no desde una mira fija en el centro. La interacción puede iniciarse en cualquier zona de pantalla que no esté ocupada por un control táctil existente.
 - **[APROBADO]** La rotura y la colocación tienen una distancia máxima de 8 bloques desde el jugador.
-- **[APROBADO]** El objetivo de rotura se actualiza continuamente mientras la pulsación sigue activa. Si cambia la vista y otro bloque queda bajo el punto tocado, ese nuevo bloque pasa a ser el objetivo; no se conserva el bloque inicial.
+- **[APROBADO]** El objetivo de rotura se actualiza continuamente mientras la pulsación sigue activa. Si cambia la vista o se desplaza el dedo de edición, el bloque que queda bajo ese punto pasa a ser el objetivo; no se conserva el bloque inicial.
+- **[APROBADO]** Una vez superado el umbral de toque breve, el dedo que mantiene la interacción puede arrastrarse sobre la pantalla para seleccionar otro bloque y continuar picando sin levantarlo. Cada bloque nuevo inicia su propio tiempo de rotura.
+- **[APROBADO]** Se permite romper el vóxel directamente bajo los pies del jugador. Solo se rechazan bloques que invaden la cápsula física del cuerpo; al desaparecer el suelo de apoyo, el jugador debe caer por gravedad.
 - **[APROBADO]** No habrá botones táctiles separados para romper y colocar bloques. Se aprovecha el punto de contacto de la pantalla como cursor de interacción.
 - **[EN DESARROLLO]** El alcance aprobado es de 8 unidades desde el jugador. El umbral técnico provisional de rotura es de 0,7 segundos; la colocación solo se activa con un toque deliberado de hasta 0,18 segundos. Soltar entre 0,18 y 0,7 segundos cancela ambas operaciones. El umbral de toque es técnico y deberá revisarse en el teléfono.
 - **[IDEA]** Selección del material que se colocará, interfaz de inventario y reglas de disponibilidad de bloques; todavía no definidas.
@@ -599,11 +601,12 @@ Documentación: [game/README.md](game/README.md).
 - El dedo que inicia la edición define el cursor de mundo y no controla simultáneamente la cámara.
 - Un dedo adicional, fuera de las zonas del joystick y salto, controla la cámara. Mientras gira la cámara, el rayo del dedo de edición se vuelve a calcular; por tanto, el bloque bajo el punto de contacto cambia con la vista.
 - Al liberar el dedo de cámara, no se transfiere automáticamente el control de vista al dedo que continúa minando. Un nuevo arrastre puede volver a tomar la cámara.
-- Si un único dedo se desplaza más de 18 píxeles y no hay otro dedo controlando la vista, el gesto se clasifica como arrastre de cámara y se cancela la acción voxel. Esto evita que una pulsación destinada a romper rote accidentalmente la cámara.
+- Un arrastre rápido de un solo dedo (más de 18 píxeles antes de superar 0,18 s) puede convertirse en gesto de cámara y cancelar la interacción.
+- Una vez superados 0,18 s de pulsación, o después de haber roto un bloque, ese mismo dedo queda reservado para editar: si se desplaza más de 18 píxeles, el punto de selección sigue al dedo y no se cancela la minería. Así puede pasar al bloque contiguo sin levantarlo.
 - Un contacto que se mantiene estable puede romper tras 0,7 segundos sobre el mismo voxel. Cambiar de objetivo reinicia su temporizador.
 - Un toque de hasta 0,18 segundos puede colocar; una pulsación entre 0,18 y 0,7 segundos se cancela. El límite de 0,18 s es provisional y requiere validación física.
 - El toque de edición no se invalida porque el joystick o salto estén activos. Así se puede mover con un dedo y construir con otro, incluso durante el salto.
-- El jugador no puede romper el voxel que intersecta su cuerpo o el volumen de apoyo bajo sus pies. La colocación solo se bloquea si el bloque se superpone al volumen real del cuerpo; el espacio justo debajo de los pies queda disponible para construir una columna durante un salto.
+- No se puede romper ni colocar un voxel que atraviese la cápsula real del cuerpo. El voxel que sostiene los pies no recibe protección especial y puede romperse; el personaje cae al desaparecer el suelo. La colocación debajo del personaje durante un salto también sigue permitida cuando no invade la cápsula.
 - Se rechaza editar fuera de los límites del terreno, en zonas no cargadas/editables, colocar sobre un voxel ocupado o atravesar el cuerpo del jugador.
 
 **[EN DESARROLLO] Presentación de la rotura**
@@ -612,11 +615,13 @@ Documentación: [game/README.md](game/README.md).
 - Aumentar el presupuesto de trabajo de mallas en el hilo principal es una posible mitigación futura, pero puede causar pausas de frame; no se cambia sin medir primero el rendimiento en teléfono.
 
 **[EN DESARROLLO] Verificación automatizada**
-- Clasificación de toque, espera/cancelación, umbral de 18 píxeles y conversión de arrastre a cámara.
+- Clasificación de toque, espera/cancelación, umbral de 18 píxeles y cambio entre arrastre rápido de cámara y arrastre de minería tras 0,18 s.
+- Arrastre del mismo dedo desde el primer bloque hasta uno lateral, manteniendo la interacción activa y rompiendo el segundo bloque con su propio temporizador.
+- Rotura permitida del vóxel de apoyo bajo los pies, manteniendo protección de la cápsula corporal.
 - Independencia entre cursor voxel y cámara multitáctil; no reasignación automática al levantar el dedo de cámara.
 - Construcción con joystick y salto activos y colocación de un bloque debajo de un jugador en el aire.
 - Alcance de 8 bloques, raycast, selección de cara, colocación en la celda adyacente y rotura.
-- Protección del cuerpo y del bloque de apoyo, sin bloquear el bloque inmediatamente bajo los pies.
+- Protección exclusiva de la cápsula corporal; el bloque de apoyo bajo los pies se puede romper.
 - Remallado de terreno y comprobación Android API 36 de 16 KB.
 - La aprobación automática no sustituye la validación de los gestos en el teléfono del director.
 
@@ -662,3 +667,23 @@ El informe comparativo y las fuentes de diseño se registran en [docs/INVESTIGAC
 **Pendiente:** el director debe confirmar en su teléfono que puede romper bloques pegados al cuerpo y picar varios bloques consecutivos sin volver a levantar el dedo. La prueba de emulador no sustituye esa validación táctil física.
 
 Investigación técnica: [docs/INVESTIGACION_ROTURA_CORTA_DISTANCIA.md](docs/INVESTIGACION_ROTURA_CORTA_DISTANCIA.md).
+
+
+## 28. Arrastre de minería y rotura del bloque bajo los pies
+
+**[APROBADO] Comportamiento táctil solicitado el 2026-12-26**
+- El jugador puede mantener el dedo mientras rompe un bloque y desplazar ese mismo dedo para seleccionar y romper otro bloque que esté al lado, sin levantarlo.
+- El arrastre que ya forma parte de una pulsación mantenida no debe convertirse en movimiento de cámara ni cancelar la minería.
+- El movimiento de cámara continúa disponible con un segundo dedo. Un arrastre rápido que todavía no ha superado el umbral de toque breve puede seguir clasificándose como cámara.
+- El bloque situado directamente debajo de los pies del jugador también se puede romper. Al quitar el apoyo, la gravedad debe hacer que el jugador caiga; no se mantiene una protección artificial del suelo.
+- La cápsula de 1,85 m y radio técnico 0,34 m continúa impidiendo romper o colocar bloques que atraviesen el cuerpo.
+
+**[EN DESARROLLO] Implementación y pruebas**
+- Después de 0,18 s de interacción, el dedo de edición queda dedicado a minería y su desplazamiento actualiza la coordenada de selección; un segundo dedo independiente conserva el control de cámara.
+- El temporizador de 0,7 s se reinicia cuando el objetivo cambia de bloque. No se exige levantar el dedo entre bloques.
+- Se sustituyó la prueba de protección del bloque de apoyo por una prueba que rompe temporalmente ese bloque, verifica que pasa a aire y lo restaura para no modificar el terreno inicial.
+- Prueba nueva de integración: rompe el primer bloque, arrastra el mismo contacto más de 18 px hasta el lateral, verifica que el rayo selecciona el bloque contiguo y rompe el segundo manteniendo la interacción activa.
+- Marcadores nuevos exigidos por CI/emulador: VOXEL_DRAG_TO_ADJACENT_BREAK: PASS y VOXEL_PLAYER_SUPPORT_BREAK: PASS.
+- La comprobación automática no sustituye la validación táctil en un teléfono Android físico.
+
+El código se encuentra en game/scripts/first_person_player.gd; las pruebas están en game/scripts/production_bootstrap.gd.

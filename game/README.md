@@ -26,13 +26,13 @@ El proyecto principal está en este directorio y permanece separado de `prototyp
 
 ## Interacción voxel y controles táctiles
 
-La revisión separa el dedo de edición del dedo de cámara. El dedo que pulsa conserva su posición de interacción y no gira la vista; un segundo dedo puede mover la cámara y el rayo se recalcula con la nueva orientación. Un arrastre de un solo dedo superior a 18 px se convierte en gesto de cámara y cancela la edición. El toque de hasta 0,18 s coloca césped (ID 1), el intervalo de 0,18–0,7 s cancela y mantener 0,7 s sobre el mismo bloque lo rompe. Se conserva el alcance de 8 bloques.
+La revisión separa el dedo de edición del dedo de cámara. Un segundo dedo puede girar la cámara mientras el rayo se recalcula con la orientación nueva. Un arrastre rápido superior a 18 px antes de superar 0,18 s puede convertirse en cámara; después de 0,18 s, el dedo queda dedicado a minería y puede desplazarse a otro bloque sin cancelar ni levantarse. Cada bloque nuevo tiene su temporizador propio de 0,7 s. Un toque de hasta 0,18 s coloca césped (ID 1); entre 0,18 y 0,7 s se cancela; mantener 0,7 s rompe. Se conserva el alcance de 8 bloques.
 
 **La construcción se permite mientras se camina, se retrocede, se desplaza lateralmente o se salta.** La zona del joystick ahora es circular (radio táctil 1,55× el radio visible) para no reservar un rectángulo enorme de pantalla. Se puede mantener el movimiento con un dedo y tocar el mundo con otro. La colocación solo se bloquea cuando el nuevo bloque se superpone al volumen del cuerpo; el espacio bajo los pies queda disponible si el jugador está suficientemente elevado.
 
 Se retiró el cubo verde temporal que aparecía al romper. Sin esa cubierta puede verse un hueco de malla durante un instante mientras Voxel Tools regenera de forma asíncrona los chunks vecinos; subir el presupuesto de remallado puede afectar los FPS y no se modifica sin mediciones. La revisión superó CI y emulador (run #30); la prueba táctil en teléfono sigue pendiente.
 
-La minería cercana se corrigió usando la cápsula física real en vez de una caja de seguridad de 1,04 m de ancho que impedía romper bloques laterales a menos de 0,52 m del centro. Ahora la protección corporal usa la cápsula de radio 0,34 m y altura 1,85 m; el bloque que sostiene los pies se protege por una comprobación aparte. Se añadieron pruebas de rotura a 0,5 m y de romper dos bloques seguidos manteniendo el mismo contacto.
+La minería cercana se corrigió usando la cápsula física real en vez de una caja de seguridad de 1,04 m de ancho que impedía romper bloques laterales. La protección corporal usa la cápsula de radio 0,34 m y altura 1,85 m. El bloque que sostiene los pies ya no se protege: puede romperse y el jugador cae por gravedad. La CI incorpora una prueba de arrastre del mismo dedo al bloque lateral y otra de rotura del suelo de apoyo.
 
 No se incluyen inventario, recogida de bloques ni guardado persistente; tampoco colonos, edificios, economía, recursos, agua, progresión ni objetivos. El alcance de 8 bloques está aprobado; el umbral de toque de 0,18 s y la rotura de 0,7 s siguen siendo parámetros técnicos de prueba.
 
@@ -64,7 +64,7 @@ Preset: **Android Gradle Debug**. Salida:
 
 `game/build/juego-android-exploration-debug.apk`
 
-La CI comprueba el arranque headless, la separación entre dedo de edición y dedo de cámara, el umbral de arrastre, la construcción con movimiento/salto, la rotura cercana a 0,5 m, la secuencia de dos bloques en una pulsación mantenida, la altura de cápsula de 1,85 m, el alcance de 8 bloques y la protección del cuerpo/apoyo. El terreno no se hace visible y el jugador no recibe controles hasta superar además el raycast de colisión de aparición. Después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
+La CI comprueba el arranque headless, la separación entre dedo de edición y dedo de cámara, el arrastre del mismo dedo al bloque lateral sin cancelar minería, la rotura del bloque bajo los pies, la construcción con movimiento/salto, la rotura cercana a 0,5 m, la altura de cápsula de 1,85 m, el alcance de 8 bloques y la protección del cuerpo. El terreno no se hace visible y el jugador no recibe controles hasta superar además el raycast de colisión de aparición. Después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
 
 Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **Desinstala la build DEBUG anterior antes de instalar una nueva**, ya que se reutiliza el identificador provisional `org.elfast.juego.dev` y Android no admite actualizar entre claves diferentes. Esta operación elimina los datos de esa instalación.
 
@@ -80,6 +80,6 @@ La ejecución [GitHub Actions #34](https://github.com/ElFast-dev/Juego/actions/r
 - ABI ARM64-v8a y x86_64; target SDK 36; bibliotecas nativas sin compresión y ELF compatibles con 16 KB.
 - Retención hasta el **25 de enero de 2027**.
 
-La CI headless confirmó la cápsula de 1,85 m, minería a 0,5 m del eje del jugador, rotura consecutiva de dos bloques en una misma pulsación y protección del bloque de apoyo. El emulador Android API 36 x86_64 con páginas de 16 KB instaló y arrancó la misma APK. El ZIP pasó `unzip -t` y el checksum incluido se verificó con `sha256sum -c`.
+La CI headless confirmó la cápsula de 1,85 m, minería a 0,5 m del eje del jugador, rotura consecutiva de dos bloques en una misma pulsación, arrastre del dedo al bloque contiguo y rotura del bloque bajo los pies. El emulador Android API 36 x86_64 con páginas de 16 KB instaló y arrancó la misma APK. El ZIP pasó `unzip -t` y el checksum incluido se verificó con `sha256sum -c`.
 
 **Instalación:** desinstala la APK DEBUG anterior antes de instalar esta, ya que cada ejecución de CI usa una clave de firma temporal distinta. La validación táctil física sigue pendiente.
