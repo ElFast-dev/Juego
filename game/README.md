@@ -64,6 +64,7 @@ La CI reproduce la descarga verificada de dependencias, la comprobación de carg
 - `export_presets.cfg`: preset Android Gradle Debug.
 - `tools/install_voxel_tools.py`: instalación reproducible de la extensión fijada.
 - `tools/verify_android_libraries.py`: verificación de bibliotecas Android y APK.
+- `tools/android_emulator_smoke.sh`: instalación, arranque y comprobación POSIX dentro del emulador Android.
 - `licenses/`: avisos y textos de licencia de Godot y Voxel Tools.
 
 Los directorios de caché, compilación, proyecto Gradle generado y dependencia descargada se excluyen mediante `.gitignore`.

@@ -1,0 +1,56 @@
+#!/bin/sh
+# Smoke test Android de 16 KB para la estructura inicial de producción.
+# Este archivo se ejecuta dentro del emulador mediante /bin/sh.
+
+set -eu
+
+: "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE no está definido}"
+: "${PROJECT_PATH:?PROJECT_PATH no está definido}"
+: "${ANDROID_PACKAGE:?ANDROID_PACKAGE no está definido}"
+
+APK_PATH="$GITHUB_WORKSPACE/$PROJECT_PATH/build/juego-android-gradle-debug.apk"
+if [ ! -s "$APK_PATH" ]; then
+    echo "No se encontró el APK de producción: $APK_PATH" >&2
+    exit 1
+fi
+
+PAGE_SIZE="$(adb shell getconf PAGE_SIZE 2>/dev/null | tr -d '\r' | tr -d '[:space:]' || true)"
+if [ "$PAGE_SIZE" != "16384" ]; then
+    PAGE_INFO="$(adb shell "grep -m 1 '^KernelPageSize:' /proc/self/smaps" 2>/dev/null | tr -d '\r' || true)"
+    case "$PAGE_INFO" in
+        *"16 kB"*) PAGE_SIZE="16384" ;;
+        *) PAGE_SIZE="" ;;
+    esac
+fi
+
+if [ "$PAGE_SIZE" != "16384" ]; then
+    echo "No se confirmó un tamaño de página de 16 KB: ${PAGE_SIZE:-desconocido}" >&2
+    exit 1
+fi
+
+echo "Android emulator page size: $PAGE_SIZE"
+adb install "$APK_PATH"
+adb logcat -c
+adb shell monkey -p "$ANDROID_PACKAGE" 1
+
+attempt=0
+while [ "$attempt" -lt 30 ]; do
+    LOGS="$(adb logcat -d 2>/dev/null || true)"
+
+    if printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PRODUCTION_BOOTSTRAP: PASS"; then
+        echo "VOXEL_PRODUCTION_ANDROID_EMULATOR_TEST: PASS"
+        exit 0
+    fi
+
+    if printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PRODUCTION_BOOTSTRAP: FAIL"; then
+        printf '%s\n' "$LOGS" >&2
+        exit 1
+    fi
+
+    attempt=$((attempt + 1))
+    sleep 2
+done
+
+adb logcat -d
+echo "La aplicación no confirmó la carga de Voxel Tools en el emulador." >&2
+exit 1

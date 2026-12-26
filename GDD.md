@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 1.7  
+> **Versión del documento:** 1.8  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -251,6 +251,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [TERMINADO] | Prueba de arranque ARM64 físico completada según reporte del director: instaló y abrió sin fallos reportados; observó la escena mínima con superficie blanca y fondo gris. | Reporte del director en el chat; escena `prototypes/voxel_android/tests/voxel_smoke.gd`. |
 | 2026-12-25 | [APROBADO] | Godot 4.8 estable queda adoptado como motor de producción y Voxel Tools GDExtension v1.7x como tecnología voxel del proyecto; exportación Android Gradle sin compresión nativa como base técnica validada. | Aprobación explícita del director en el chat, tras validación en CI y teléfono ARM64 físico. |
 | 2026-12-25 | [EN DESARROLLO] | Estructura inicial de producción en `game/`, instalador verificable de Voxel Tools, preset Android Gradle y automatización de compilación/validación. | Alcance autorizado explícitamente por el director; commit `3a6dfd3`. |
+| 2026-12-25 | [EN DESARROLLO] | Script POSIX separado para la prueba de instalación y arranque en el emulador; la acción se limita a invocar el archivo para evitar dividir instrucciones multilínea. | Corrección de CI tras inspección de logs; commit `6f5249e`. |
 | 2026-12-25 | [PROPUESTA] | Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción; rendimiento a escala aún pendiente de perfilado. | Recomendación técnica tras pruebas CI y teléfono ARM64 físico. |
 
 ---
@@ -453,6 +454,7 @@ Alcance autorizado:
 - Comprobación de que la extensión se carga y registra `VoxelTerrain`.
 - Preset Android Gradle Debug con bibliotecas nativas sin comprimir y SDK objetivo 36.
 - Automatización para exportar el APK, revisar bibliotecas nativas ELF de 16 KB y ejecutar la aplicación en un emulador Android de 16 KB.
+- Script POSIX independiente `game/tools/android_emulator_smoke.sh` para instalar, iniciar y verificar la aplicación dentro del emulador.
 - Conservación de avisos de licencia de Godot y Voxel Tools.
 
 Límites: no se incorpora jugador, cámara, terreno, controles, interfaz, edificios, colonos, economía, agua ni otra mecánica. No se selecciona todavía el renderizador, la versión mínima de Android, las arquitecturas de distribución ni los objetivos de rendimiento. El identificador Android usado por la compilación DEBUG es provisional.
