@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** definición inicial / preproducción.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 1.2  
+> **Versión del documento:** 1.3  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -383,7 +383,7 @@ La primera ejecución de ese job, dentro de [workflow 51869037088](https://githu
 
 **Límite de esta prueba ARM64:** el job verifica arquitectura y alineación ELF; no ejecuta el APK dentro de Android. El entorno Linux ARM64 de GitHub no ofrece KVM para iniciar Cuttlefish en esta configuración. La prueba de ejecución ARM64 se hará mediante el APK universal en un teléfono Android físico.
 
-**[EN DESARROLLO]** Se añadió al workflow una publicación de artefacto con el APK Gradle de depuración, un archivo SHA-256 y las instrucciones de instalación. La retención será de 30 días. La publicación solo se ejecuta si la exportación, la verificación y el test del emulador han pasado. La acción está fijada a actions/upload-artifact v4.6.2 mediante SHA.
+**[EN DESARROLLO]** Se añadió al workflow una publicación de artefacto con el APK Gradle de depuración, un archivo SHA-256 y las instrucciones de instalación. La retención será de 30 días. La primera publicación satisfactoria (workflow 51869131034) se produjo después del test de emulador. El workflow actualizado 51869723289 adelanta la subida a justo después de la exportación y las verificaciones estáticas, antes del emulador, para que el APK esté disponible sin esperar al arranque de la máquina virtual. La acción está fijada a actions/upload-artifact v4.6.2 mediante SHA.
 
 La APK destinada a la prueba manual ya fue publicada desde [workflow 51869131034](https://github.com/ElFast-dev/Juego/actions/runs/51869131034), que completó todos los jobs con resultado success. Artefacto GitHub: `voxel-android-test-apk` (ID 17881177388), retenido hasta el 25 de enero de 2027. El APK descargado en el chat tiene SHA-256 `a5aedc58719f7673ed4104ec759e9545b2133eb2f8e02d7ad42fd6efbf64710f` y tamaño 171.130.378 bytes.
 
