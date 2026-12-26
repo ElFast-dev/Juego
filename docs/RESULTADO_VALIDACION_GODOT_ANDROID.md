@@ -110,7 +110,7 @@ Se añadió `actions/upload-artifact@v4.6.2`, fijada por SHA, para publicar desp
 - `voxel-android-gradle-debug.apk.sha256`.
 - `voxel-android-install.txt`.
 
-La retención es de 30 días. La nueva compilación mantiene la escena abierta en Android después de ejecutar el test, para que el terreno generado pueda observarse en el teléfono. En Linux headless el test sigue cerrándose automáticamente.
+La retención es de 30 días. La APK de la ejecución 51869131034 mantiene la escena abierta en Android después de ejecutar el test, para que el terreno generado pueda observarse en el teléfono. En Linux headless el test sigue cerrándose automáticamente. El workflow actualizado 51869723289 adelanta la subida del artefacto a después de las verificaciones estáticas y antes del emulador, para que no sea necesario esperar a que termine el arranque.
 
 
 ## APK descargada y verificada para el teléfono físico
