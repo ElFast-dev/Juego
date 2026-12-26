@@ -221,3 +221,55 @@ El emulador API 36 x86_64 confirmó \`PAGE_SIZE=16384\`, instaló y abrió la AP
 - Retención del artefacto hasta el 25 de enero de 2027.
 
 **Validación física pendiente:** el director debe probar en su teléfono la precisión del punto de contacto, el cambio de objetivo al mover la vista, la colocación, la rotura, el alcance y el umbral de 0,7 segundos.
+
+
+## 18. Investigación y corrección de cinco incidencias de interacción (2026-12-26)
+
+### 18.1 Colocación accidental al caminar o saltar
+La colocación anterior se activaba al liberar cualquier pulsación antes del umbral de rotura (0,7 s). Además, el joystick solo reservaba el círculo dibujado, dejando parte de la zona funcional inferior izquierda disponible para iniciar interacción con bloques.
+
+Corrección:
+- Reservar la región inferior izquierda completa de movimiento.
+- Marcar una interacción si durante ella se usa joystick o salto.
+- Permitir colocar únicamente si el jugador está en el suelo, quieto y sin teclado, joystick o salto.
+- Rechazar la colocación si el dedo se desplaza como gesto de cámara.
+- Mantener el resto de la pantalla libre de controles como superficie de interacción.
+
+### 18.2 Cancelación rápida de rotura que colocaba un bloque
+Se separan tres intervalos:
+- \`0–0,18 s\`: toque deliberado para colocar, solo si se cumplen las condiciones de quietud y no hay arrastre.
+- \`0,18–0,7 s\`: cancelar; no se coloca ni se rompe.
+- \`0,7 s o más\`: rotura del voxel que haya permanecido como objetivo el tiempo necesario.
+
+Un \`InputEventScreenTouch.canceled\` cancela la interacción por completo y nunca coloca. Godot documenta el índice independiente por dedo, la posición, el estado cancelado y el evento de long press para eventos multitáctiles en Android/iOS: https://docs.godotengine.org/en/4.8/classes/class_inputeventscreentouch.html
+
+### 18.3 Huecos visuales al romper un bloque
+El issue #57 de Voxel Tools explica que el remallado de bloques vecinos es asíncrono; en una intersección pueden actualizarse hasta ocho bloques y sus mallas no tienen por qué llegar en el mismo frame. Por ello puede verse el interior de un bloque vecino durante la actualización. El mantenedor sugiere una instancia temporal de la malla cúbica del bloque durante un frame como mitigación para retirar un único bloque: https://github.com/Zylann/godot_voxel/issues/57
+
+Se adopta esa mitigación en esta prueba:
+- Antes de escribir aire, crear una copia visual cúbica de un voxel con el color del bloque retirado.
+- Mantenerla durante dos frames renderizados y retirarla después.
+- Bloquear la eliminación del voxel que intersecta la cápsula del jugador o el volumen inmediatamente bajo sus pies, para evitar perder apoyo durante la actualización de colisiones.
+
+Es una mitigación visual para edición aislada de bloques; no es una solución universal para operaciones que editen muchos bloques a la vez. Requiere confirmación visual en el teléfono físico.
+
+### 18.4 Aumentar el alcance a 8 bloques
+El alcance común aprobado para romper y colocar pasa a 8 unidades desde el jugador. El rayo nace en la cámara, por lo que el código extiende la consulta por la separación entre cámara y cuerpo y luego valida la distancia euclídea real desde la posición del jugador hasta la superficie alcanzada.
+
+### 18.5 Recuperación de la cámara al soltar el segundo dedo
+Godot asigna un índice independiente a cada dedo en \`InputEventScreenTouch\`. Cuando el segundo dedo toma temporalmente el control de cámara y se libera, el dedo que sigue manteniendo la interacción vuelve a ser asignado como control de vista. La interacción con el voxel permanece activa.
+
+### Pruebas añadidas
+- Toque de 0,12 s permite colocar; 0,35 s cancela.
+- Usar movimiento/joystick o estar en el aire impide colocar.
+- La región táctil del joystick reserva la zona inferior izquierda; las zonas libres permanecen disponibles.
+- Al liberar el segundo dedo se restaura el ID del dedo que aún mantiene la interacción.
+- Alcance exacto de 8 unidades.
+- Se crea la cobertura visual temporal al romper y no se permite romper el bloque que sostiene al jugador.
+- CI exige \`VOXEL_INPUT_GESTURE_REGRESSIONS: PASS\`, \`VOXEL_BREAK_VISUAL_COVER: PASS\` y \`VOXEL_PLAYER_SUPPORT_PROTECTION: PASS\`.
+
+### Fuentes consultadas
+- Godot 4.8 \`InputEventScreenTouch\`: https://docs.godotengine.org/en/4.8/classes/class_inputeventscreentouch.html
+- Godot 4.8 \`RenderingServer.frame_post_draw\`: https://docs.godotengine.org/en/4.8/classes/class_renderingserver.html
+- Voxel Tools \`VoxelTool\`: https://voxel-tools.readthedocs.io/en/latest/api/VoxelTool/
+- Voxel Tools, issue #57 del mantenedor sobre huecos transitorios de remallado asíncrono y uso de una malla temporal: https://github.com/Zylann/godot_voxel/issues/57

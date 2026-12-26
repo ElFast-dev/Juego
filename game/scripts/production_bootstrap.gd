@@ -188,16 +188,24 @@ func _run_mobile_controls_smoke_test() -> bool:
 	hud.size = Vector2(1000.0, 1000.0)
 	var jump_center := Vector2(840.0, 800.0)
 	var jump_hit_test := bool(hud.call("is_jump_button_position", jump_center))
-	var joystick_hit_test := bool(
+	var joystick_center_test := bool(
 		hud.call("is_joystick_position", Vector2(190.0, 800.0))
+	)
+	var joystick_drag_area_test := bool(
+		hud.call("is_joystick_position", Vector2(430.0, 930.0))
 	)
 	var free_screen_test := (
 		not bool(hud.call("is_jump_button_position", Vector2(500.0, 500.0)))
 		and not bool(hud.call("is_joystick_position", Vector2(500.0, 500.0)))
 	)
-	if not jump_hit_test or not joystick_hit_test or not free_screen_test:
+	if (
+		not jump_hit_test
+		or not joystick_center_test
+		or not joystick_drag_area_test
+		or not free_screen_test
+	):
 		hud.free()
-		_fail("La zona táctil del botón de salto no supera la prueba.")
+		_fail("Las regiones táctiles reservadas no superan la prueba.")
 		return false
 
 	var test_player := PLAYER_SCENE.instantiate() as CharacterBody3D
@@ -207,6 +215,38 @@ func _run_mobile_controls_smoke_test() -> bool:
 		return false
 	test_player.set("_controls_enabled", true)
 	test_player.set("_touch_hud", hud)
+
+	var short_tap_places := bool(
+		test_player.call("_is_valid_placement_tap", 0.12, false, false, true)
+	)
+	var interrupted_break_cancels := not bool(
+		test_player.call("_is_valid_placement_tap", 0.35, false, false, true)
+	)
+	var movement_tap_cancels := not bool(
+		test_player.call("_is_valid_placement_tap", 0.12, false, true, true)
+	)
+	var airborne_tap_cancels := not bool(
+		test_player.call("_is_valid_placement_tap", 0.12, false, false, false)
+	)
+	test_player.set("_interaction_active", true)
+	test_player.set("_interaction_touch_id", 4)
+	test_player.set("_look_touch_id", 7)
+	test_player.call("_restore_camera_control_after_touch_release", 7)
+	var camera_recovered := int(test_player.get("_look_touch_id")) == 4
+	test_player.set("_interaction_active", false)
+	if (
+		not short_tap_places
+		or not interrupted_break_cancels
+		or not movement_tap_cancels
+		or not airborne_tap_cancels
+		or not camera_recovered
+	):
+		test_player.free()
+		hud.free()
+		_fail("Las protecciones de toque y recuperación de cámara no superan la prueba.")
+		return false
+
+	print("VOXEL_INPUT_GESTURE_REGRESSIONS: PASS")
 
 	var space_event := InputEventKey.new()
 	space_event.keycode = KEY_SPACE
@@ -350,8 +390,9 @@ func _run_block_interaction_smoke_test(
 
 	var max_distance := float(player.call("get_max_block_interaction_distance"))
 	var break_hold := float(player.call("get_block_break_hold_seconds"))
-	if max_distance <= 0.0 or max_distance > 6.0 or break_hold <= 0.0:
-		_fail("Los parámetros provisionales de interacción no son válidos.")
+	var place_tap_max := float(player.call("get_place_tap_max_seconds"))
+	if not is_equal_approx(max_distance, 8.0) or break_hold <= 0.0 or place_tap_max <= 0.0:
+		_fail("El alcance de 8 bloques o los umbrales de interacción no son válidos.")
 		return false
 
 	# El rayo identifica el voxel impactado y la celda del lado de entrada.
@@ -380,12 +421,28 @@ func _run_block_interaction_smoke_test(
 	if original_break_id != 3:
 		_fail("La muestra seleccionada para rotura no es piedra.")
 		return false
+	var covers_before := int(player.call("get_active_break_cover_count"))
 	var broke := bool(player.call("try_break_voxel_at", break_position))
 	var break_result := int(tool.call("get_voxel", break_position))
+	var covers_after := int(player.call("get_active_break_cover_count"))
 	tool.call("set_voxel", break_position, original_break_id)
 	if not broke or break_result != 0:
 		_fail("La prueba de rotura no convirtió el bloque en aire.")
 		return false
+	if covers_after <= covers_before:
+		_fail("La rotura no creó la cobertura visual temporal.")
+		return false
+	print("VOXEL_BREAK_VISUAL_COVER: PASS")
+
+	# El bloque de césped sobre el que aparece el jugador no debe poder retirarse:
+	# su eliminación podría dejar al cuerpo sin apoyo mientras se actualiza el collider.
+	var support_position := Vector3i(1, surface, 1)
+	var support_id := int(tool.call("get_voxel", support_position))
+	var support_broke := bool(player.call("try_break_voxel_at", support_position))
+	if support_id != 1 or support_broke or int(tool.call("get_voxel", support_position)) != support_id:
+		_fail("La protección del bloque que sostiene al jugador no funcionó.")
+		return false
+	print("VOXEL_PLAYER_SUPPORT_PROTECTION: PASS")
 
 	# Colocar césped en una celda vacía dentro de un chunk cargado y retirarlo al terminar.
 	var place_position := Vector3i(12, 15, 12)
@@ -401,5 +458,5 @@ func _run_block_interaction_smoke_test(
 		return false
 
 	print("VOXEL_BLOCK_INTERACTION: PASS")
-	print("Raycast voxel, alcance, cara adyacente, rotura y colocación de césped verificados.")
+	print("Raycast voxel, alcance de 8 bloques, cara adyacente, rotura, césped y protecciones verificados.")
 	return true

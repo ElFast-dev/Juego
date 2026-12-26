@@ -7,19 +7,25 @@ const WALK_SPEED := 4.5
 const GRAVITY := 22.0
 const JUMP_VELOCITY := 7.0
 
-# Parámetros provisionales de la primera prueba de edición voxel.
-const MAX_BLOCK_INTERACTION_DISTANCE := 6.0
+# Parámetros provisionales de la prueba de edición voxel.
+const MAX_BLOCK_INTERACTION_DISTANCE := 8.0
 const BLOCK_BREAK_HOLD_SECONDS := 0.7
+const PLACE_TAP_MAX_SECONDS := 0.18
 const SELECTED_BLOCK_ID := 1 # Césped
 const AIR_BLOCK_ID := 0
 const MOUSE_INTERACTION_ID := -2
 const INVALID_VOXEL_POSITION := Vector3i(2147483647, 2147483647, 2147483647)
 const TOUCH_TAP_MAX_MOVEMENT := 18.0
+const PLAYER_PROTECTION_HALF_EXTENT := 0.52
+const PLAYER_SUPPORT_PROTECTION_DEPTH := 0.18
+const BREAK_COVER_SCALE := 1.004
+const BREAK_COVER_RENDER_FRAMES := 2
 
 @onready var _camera: Camera3D = $Camera3D
 var _touch_hud: Control
 var _voxel_terrain: Node3D
 var _voxel_tool: Object
+var _temporary_break_covers: Array[MeshInstance3D] = []
 
 var _move_touch_id := -1
 var _look_touch_id := -1
@@ -28,7 +34,7 @@ var _joystick_vector := Vector2.ZERO
 var _jump_requested := false
 var _controls_enabled := false
 
-# Una sola pulsación interactúa con el mundo. Un segundo dedo puede mover la vista.
+# Un dedo fija el punto de interacción; un segundo dedo mueve la cámara.
 var _interaction_active := false
 var _interaction_touch_id := -1
 var _interaction_screen_position := Vector2.ZERO
@@ -37,6 +43,8 @@ var _interaction_press_elapsed := 0.0
 var _interaction_target_elapsed := 0.0
 var _interaction_target := INVALID_VOXEL_POSITION
 var _interaction_moved := false
+var _interaction_used_movement_control := false
+var _interaction_used_secondary_touch := false
 var _did_break_during_interaction := false
 
 
@@ -85,6 +93,18 @@ func get_block_break_hold_seconds() -> float:
 	return BLOCK_BREAK_HOLD_SECONDS
 
 
+func get_place_tap_max_seconds() -> float:
+	return PLACE_TAP_MAX_SECONDS
+
+
+func get_active_break_cover_count() -> int:
+	var count := 0
+	for cover in _temporary_break_covers:
+		if is_instance_valid(cover):
+			count += 1
+	return count
+
+
 func set_controls_enabled(enabled: bool) -> void:
 	_controls_enabled = enabled
 	if is_instance_valid(_touch_hud):
@@ -113,7 +133,11 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		_handle_drag(event as InputEventScreenDrag)
 	elif event is InputEventMouseMotion and not OS.has_feature("mobile") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_apply_look((event as InputEventMouseMotion).relative)
+		var mouse_motion := event as InputEventMouseMotion
+		if _interaction_touch_id == MOUSE_INTERACTION_ID:
+			if mouse_motion.relative.length() > TOUCH_TAP_MAX_MOVEMENT:
+				_interaction_moved = true
+		_apply_look(mouse_motion.relative)
 	elif event is InputEventMouseButton and not OS.has_feature("mobile"):
 		var mouse_event := event as InputEventMouseButton
 		if mouse_event.button_index == MOUSE_BUTTON_LEFT:
@@ -133,38 +157,55 @@ func _input(event: InputEvent) -> void:
 
 
 func _handle_touch(event: InputEventScreenTouch) -> void:
-	var viewport_size := get_viewport().get_visible_rect().size
 	if event.pressed:
 		if (
-			_move_touch_id == -1
-			and is_instance_valid(_touch_hud)
+			is_instance_valid(_touch_hud)
 			and bool(_touch_hud.call("is_joystick_position", event.position))
 		):
-			_move_touch_id = event.index
-			_update_joystick(event.position)
-		elif _jump_touch_id == -1 and _request_mobile_jump(event.position):
-			_jump_touch_id = event.index
-		elif not _interaction_active:
+			if _move_touch_id == -1:
+				_move_touch_id = event.index
+				_update_joystick(event.position)
+			if _interaction_active:
+				_interaction_used_movement_control = true
+			return
+
+		if is_instance_valid(_touch_hud) and bool(
+			_touch_hud.call("is_jump_button_position", event.position)
+		):
+			if _jump_touch_id == -1:
+				_jump_touch_id = event.index
+				_jump_requested = true
+			if _interaction_active:
+				_interaction_used_movement_control = true
+			return
+
+		if not _interaction_active:
 			_begin_block_interaction(event.position, event.index)
-			# Un arrastre del mismo dedo en la mitad derecha también gira la cámara.
-			if event.position.x >= viewport_size.x * 0.46:
-				_look_touch_id = event.index
 		elif event.index != _interaction_touch_id:
-			# Si el primer dedo estaba en la mitad derecha, el segundo toma el control
-			# de cámara y el primero conserva el punto exacto donde está interactuando.
+			# El segundo dedo se convierte en control de cámara. Al soltarlo,
+			# el dedo de interacción recupera automáticamente el control de vista.
+			_interaction_used_secondary_touch = true
 			if _look_touch_id == -1 or _look_touch_id == _interaction_touch_id:
 				_look_touch_id = event.index
 	else:
+		var was_interaction_touch := event.index == _interaction_touch_id
+		var was_look_touch := event.index == _look_touch_id
+
 		if event.index == _move_touch_id:
 			_move_touch_id = -1
 			_joystick_vector = Vector2.ZERO
 			_update_hud()
 		if event.index == _jump_touch_id:
 			_jump_touch_id = -1
-		if event.index == _interaction_touch_id:
-			_finish_block_interaction()
-		if event.index == _look_touch_id:
-			_look_touch_id = -1
+
+		if was_interaction_touch:
+			if event.canceled:
+				_cancel_block_interaction()
+			else:
+				_finish_block_interaction()
+
+		if was_look_touch:
+			_restore_camera_control_after_touch_release(event.index)
 
 
 func _handle_drag(event: InputEventScreenDrag) -> void:
@@ -193,26 +234,75 @@ func _begin_block_interaction(screen_position: Vector2, touch_id: int) -> void:
 	_interaction_target_elapsed = 0.0
 	_interaction_target = INVALID_VOXEL_POSITION
 	_interaction_moved = false
+	_interaction_used_movement_control = (
+		_move_touch_id != -1
+		or _jump_touch_id != -1
+		or _jump_requested
+		or _joystick_vector.length() > 0.12
+	)
+	_interaction_used_secondary_touch = false
 	_did_break_during_interaction = false
+	# El dedo que toca el bloque puede mover la vista; otro dedo puede asumir
+	# temporalmente ese papel sin perder el punto de interacción original.
+	_look_touch_id = touch_id
 
 
 func _finish_block_interaction() -> void:
 	if not _interaction_active:
 		return
 
-	# Un toque corto coloca césped en la celda contigua a la cara tocada.
-	# Un arrastre no se interpreta como colocación; puede haber sido un gesto de cámara.
 	if (
 		not _did_break_during_interaction
-		and not _interaction_moved
-		and _interaction_press_elapsed < BLOCK_BREAK_HOLD_SECONDS
+		and _is_valid_placement_tap(
+			_interaction_press_elapsed,
+			_interaction_moved,
+			_interaction_used_movement_control or _interaction_used_secondary_touch,
+			_is_player_stationary_for_placement()
+		)
 	):
 		var hit: Object = _raycast_voxel_at_screen_position(_interaction_screen_position)
 		if hit != null:
 			var placement_position: Vector3i = hit.get("previous_position")
 			try_place_voxel_at(placement_position)
 
+	# Las pulsaciones entre 0,18 y 0,7 s se cancelan: no rompen ni colocan.
 	_cancel_block_interaction()
+
+
+func _is_valid_placement_tap(
+	press_seconds: float,
+	moved: bool,
+	used_other_control: bool,
+	player_stationary: bool
+) -> bool:
+	return (
+		press_seconds <= PLACE_TAP_MAX_SECONDS
+		and not moved
+		and not used_other_control
+		and player_stationary
+	)
+
+
+func _is_player_stationary_for_placement() -> bool:
+	if not is_on_floor():
+		return false
+	if (
+		_move_touch_id != -1
+		or _jump_touch_id != -1
+		or _jump_requested
+		or _joystick_vector.length() > 0.12
+	):
+		return false
+	if Vector2(velocity.x, velocity.z).length() > 0.08 or absf(velocity.y) > 0.08:
+		return false
+	if (
+		Input.is_key_pressed(KEY_W)
+		or Input.is_key_pressed(KEY_A)
+		or Input.is_key_pressed(KEY_S)
+		or Input.is_key_pressed(KEY_D)
+	):
+		return false
+	return true
 
 
 func _cancel_block_interaction() -> void:
@@ -222,7 +312,21 @@ func _cancel_block_interaction() -> void:
 	_interaction_target_elapsed = 0.0
 	_interaction_target = INVALID_VOXEL_POSITION
 	_interaction_moved = false
+	_interaction_used_movement_control = false
+	_interaction_used_secondary_touch = false
 	_did_break_during_interaction = false
+
+
+func _restore_camera_control_after_touch_release(released_touch_id: int) -> void:
+	if _look_touch_id != released_touch_id:
+		return
+	_look_touch_id = -1
+	if (
+		_interaction_active
+		and _interaction_touch_id >= 0
+		and _interaction_touch_id != released_touch_id
+	):
+		_look_touch_id = _interaction_touch_id
 
 
 func _request_mobile_jump(position: Vector2) -> bool:
@@ -252,8 +356,10 @@ func _update_hud() -> void:
 func _apply_look(delta: Vector2) -> void:
 	rotate_y(-delta.x * LOOK_SENSITIVITY)
 	_camera.rotation.x = clampf(
-			_camera.rotation.x - delta.y * LOOK_SENSITIVITY,
-			-MAX_LOOK_PITCH, MAX_LOOK_PITCH)
+		_camera.rotation.x - delta.y * LOOK_SENSITIVITY,
+		-MAX_LOOK_PITCH,
+		MAX_LOOK_PITCH
+	)
 
 
 func _raycast_voxel_at_screen_position(screen_position: Vector2) -> Object:
@@ -261,12 +367,22 @@ func _raycast_voxel_at_screen_position(screen_position: Vector2) -> Object:
 		return null
 	var ray_origin := _camera.project_ray_origin(screen_position)
 	var ray_direction := _camera.project_ray_normal(screen_position)
-	# El límite se mide desde el cuerpo del jugador, no desde el ojo de la cámara.
+	# Se amplía el rayo por la separación cuerpo-cámara y luego se valida
+	# la distancia euclídea real desde el jugador hasta la superficie alcanzada.
 	var camera_offset := global_position.distance_to(ray_origin)
-	var remaining_distance := MAX_BLOCK_INTERACTION_DISTANCE - camera_offset
-	if remaining_distance <= 0.0:
+	var hit: Object = _voxel_tool.call(
+		"raycast",
+		ray_origin,
+		ray_direction,
+		MAX_BLOCK_INTERACTION_DISTANCE + camera_offset
+	)
+	if hit == null:
 		return null
-	return _voxel_tool.call("raycast", ray_origin, ray_direction, remaining_distance)
+	var hit_distance := float(hit.get("distance"))
+	var hit_world_position := ray_origin + ray_direction * hit_distance
+	if global_position.distance_to(hit_world_position) > MAX_BLOCK_INTERACTION_DISTANCE:
+		return null
+	return hit
 
 
 func _update_block_interaction(delta: float) -> void:
@@ -304,7 +420,9 @@ func _is_voxel_inside_terrain(position: Vector3i) -> bool:
 	if not is_instance_valid(_voxel_terrain):
 		return false
 	var bounds: AABB = _voxel_terrain.get("bounds")
-	var local_center := _voxel_terrain.to_local(Vector3(position) + Vector3(0.5, 0.5, 0.5))
+	var local_center := _voxel_terrain.to_local(
+		Vector3(position) + Vector3(0.5, 0.5, 0.5)
+	)
 	return bounds.has_point(local_center)
 
 
@@ -319,22 +437,88 @@ func _is_voxel_editable(position: Vector3i) -> bool:
 	)
 
 
-func _would_overlap_player(position: Vector3i) -> bool:
+func _get_player_protection_bounds() -> AABB:
+	var half_extent := PLAYER_PROTECTION_HALF_EXTENT
+	return AABB(
+		global_position + Vector3(-half_extent, -PLAYER_SUPPORT_PROTECTION_DEPTH, -half_extent),
+		Vector3(
+			half_extent * 2.0,
+			1.8 + PLAYER_SUPPORT_PROTECTION_DEPTH,
+			half_extent * 2.0
+		)
+	)
+
+
+func _voxel_overlaps_player_protection(position: Vector3i) -> bool:
+	if not is_instance_valid(_voxel_terrain):
+		return false
 	var voxel_world_origin := _voxel_terrain.to_global(Vector3(position))
 	var voxel_bounds := AABB(voxel_world_origin, Vector3.ONE)
-	var player_bounds := AABB(
-		global_position + Vector3(-0.38, 0.0, -0.38),
-		Vector3(0.76, 1.8, 0.76)
+	return voxel_bounds.intersects(_get_player_protection_bounds())
+
+
+func _get_voxel_material_color(voxel_id: int) -> Color:
+	match voxel_id:
+		1:
+			return Color(0.29, 0.62, 0.24)
+		2:
+			return Color(0.48, 0.31, 0.17)
+		3:
+			return Color(0.43, 0.47, 0.51)
+		_:
+			return Color(0.5, 0.5, 0.5)
+
+
+func _create_temporary_break_cover(
+	position: Vector3i, voxel_id: int
+) -> MeshInstance3D:
+	if not is_instance_valid(_voxel_terrain):
+		return null
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE * BREAK_COVER_SCALE
+
+	var cover := MeshInstance3D.new()
+	cover.mesh = mesh
+	cover.position = _voxel_terrain.to_local(
+		Vector3(position) + Vector3(0.5, 0.5, 0.5)
 	)
-	return voxel_bounds.intersects(player_bounds)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = _get_voxel_material_color(voxel_id)
+	material.roughness = 1.0
+	cover.material_override = material
+	cover.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cover.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	_voxel_terrain.add_child(cover)
+	_temporary_break_covers.append(cover)
+	_expire_temporary_break_cover(cover)
+	return cover
+
+
+func _expire_temporary_break_cover(cover: MeshInstance3D) -> void:
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame
+		await get_tree().process_frame
+	else:
+		for frame in range(BREAK_COVER_RENDER_FRAMES):
+			await RenderingServer.frame_post_draw
+	if is_instance_valid(cover):
+		cover.queue_free()
+	_temporary_break_covers.erase(cover)
 
 
 func try_break_voxel_at(position: Vector3i) -> bool:
 	if not _is_voxel_editable(position):
 		return false
+	# No se puede destruir el voxel que intersecta el cuerpo ni el que sostiene los pies.
+	if _voxel_overlaps_player_protection(position):
+		return false
 	var current_id := int(_voxel_tool.call("get_voxel", position))
 	if current_id == AIR_BLOCK_ID:
 		return false
+
+	# Voxel Tools remalla los bloques vecinos de forma asíncrona. Una copia visual
+	# de un frame cubre el hueco mientras llegan las mallas actualizadas.
+	_create_temporary_break_cover(position, current_id)
 	_voxel_tool.call("set_voxel", position, AIR_BLOCK_ID)
 	return true
 
@@ -344,7 +528,7 @@ func try_place_voxel_at(position: Vector3i) -> bool:
 		return false
 	if int(_voxel_tool.call("get_voxel", position)) != AIR_BLOCK_ID:
 		return false
-	if _would_overlap_player(position):
+	if _voxel_overlaps_player_protection(position):
 		return false
 	_voxel_tool.call("set_voxel", position, SELECTED_BLOCK_ID)
 	return true
@@ -352,8 +536,9 @@ func try_place_voxel_at(position: Vector3i) -> bool:
 
 func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
-			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
-			float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+		float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
+		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
+	)
 	var movement := keyboard + _joystick_vector
 	if movement.length() > 1.0:
 		movement = movement.normalized()

@@ -26,9 +26,9 @@ El proyecto principal está en este directorio y permanece separado de `prototyp
 
 ## Interacción voxel en validación física
 
-La interacción directa está implementada y ha pasado CI: un toque corto coloca césped (ID 1) en la celda contigua a la cara tocada; mantener la pulsación 0,7 segundos rompe el bloque bajo el punto de contacto. El rayo se recalcula mientras se mantiene, por lo que al mover la vista cambia el objetivo. No hay botones separados para romper/colocar. El alcance máximo provisional es de 6 unidades desde el jugador; el cálculo descuenta la separación entre cuerpo y cámara. La prueba táctil física de esta nueva build queda pendiente.
+La interacción directa está en corrección tras la prueba física: tocar de forma deliberada durante un máximo de 0,18 s coloca césped (ID 1) en la celda contigua a la cara tocada; mantener 0,7 s rompe el bloque bajo el punto de contacto. Soltar entre ambos umbrales cancela, no coloca. La selección se actualiza al mover la vista. El alcance máximo aprobado es de 8 bloques desde el jugador. Se bloquea la colocación al moverse o saltar; el joystick reserva la región inferior izquierda. Si se suelta el segundo dedo que controlaba la cámara, el dedo de interacción recupera el control de vista. La rotura añade una cobertura visual temporal mientras Voxel Tools remalla los chunks vecinos y protege el bloque de apoyo del jugador. La validación física de estas correcciones queda pendiente.
 
-No se incluyen inventario, recogida de bloques ni guardado persistente; tampoco colonos, edificios, economía, recursos, agua, progresión ni objetivos. Los parámetros técnicos de rotura y alcance siguen siendo provisionales.
+No se incluyen inventario, recogida de bloques ni guardado persistente; tampoco colonos, edificios, economía, recursos, agua, progresión ni objetivos. El alcance de 8 bloques está aprobado; el umbral de toque de 0,18 s y la rotura de 0,7 s siguen siendo parámetros técnicos de prueba.
 
 ## Investigación técnica
 
@@ -58,22 +58,11 @@ Preset: **Android Gradle Debug**. Salida:
 
 `game/build/juego-android-exploration-debug.apk`
 
-La CI comprueba el arranque headless, la zona táctil del salto, la entrada por barra espaciadora, el raycast voxel, el alcance, la rotura y la colocación de césped, y el remeshing después de editar. El terreno no se hace visible y el jugador no recibe controles hasta superar además el raycast de colisión de aparición. Después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
+La CI comprueba el arranque headless, los gestos que evitan colocación accidental, recuperación de cámara multitáctil, alcance de 8 bloques, rotura/colocación, cobertura visual temporal, protección del apoyo del jugador y remeshing después de editar. El terreno no se hace visible y el jugador no recibe controles hasta superar además el raycast de colisión de aparición. Después exporta y comprueba bibliotecas ELF/ZIP de 16 KB, SDK 36, bibliotecas sin compresión y arranque en emulador Android x86_64 de 16 KB.
 
 Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **Desinstala la build DEBUG anterior antes de instalar una nueva**, ya que se reutiliza el identificador provisional `org.elfast.juego.dev` y Android no admite actualizar entre claves diferentes. Esta operación elimina los datos de esa instalación.
 
 
-### APK DEBUG vigente — interacción voxel
+### Próxima APK DEBUG — corrección de interacción
 
-La ejecución [GitHub Actions 51899076529](https://github.com/ElFast-dev/Juego/actions/runs/51899076529) completó ambos jobs con \`success\`.
-
-- Artefacto: \`juego-android-exploration-debug\` (ID \`17892973062\`).
-- Archivo: \`juego-android-exploration-debug.apk\`.
-- Tamaño: **171.153.775 bytes**.
-- SHA-256: \`d280e1f86091171941df6e873090e64d8fd234f6606abf074bf3bf384becba4e\`.
-- ABI ARM64-v8a y x86_64; target SDK 36; exportación Gradle; seis bibliotecas nativas sin compresión y compatibles con ELF de 16 KB.
-- Retención del artefacto hasta el **25 de enero de 2027**.
-
-CI headless confirmó \`VOXEL_BLOCK_INTERACTION: PASS\` y \`VOXEL_EDITED_TERRAIN_MESHES: PASS\`; el emulador Android API 36 x86_64 de 16 KB confirmó \`VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS\`. El ZIP del artefacto y el APK pasaron \`unzip -t\`, y el checksum interno devolvió \`OK\`.
-
-**Pendiente:** prueba en teléfono físico de la colocación, rotura dinámica al mover la vista y sensaciones del alcance (6 unidades) y tiempo (0,7 s). Desinstala la APK DEBUG anterior antes de instalar esta nueva, porque usa una clave de firma temporal distinta.
+La APK anterior de interacción voxel (artefacto 17892973062) es una build histórica. Esta tarea está generando una nueva versión con el alcance de 8 bloques, protección contra colocaciones accidentales, recuperación de cámara y mitigación de huecos de remallado. No utilices la APK anterior para validar los cinco arreglos.

@@ -2,8 +2,8 @@
 
 > **Estado del proyecto:** preproducción; prototipo de exploración Android terminado; interacción directa de bloques implementada y en validación física; desarrollo del juego de gestión aún no iniciado.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 3.3  
-> **Última actualización:** 2026-12-25  
+> **Versión del documento:** 3.4  
+> **Última actualización:** 2026-12-26  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
 
@@ -114,10 +114,10 @@ No se ha aprobado ningún algoritmo, dimensión, cantidad de biomas ni estructur
 - **[APROBADO]** Romper bloques manteniendo una pulsación sobre el bloque señalado por el dedo.
 - **[APROBADO]** Colocar césped (ID de bloque 1) como material inicial de prueba, tocando la cara deseada; el nuevo bloque se crea en la celda contigua correspondiente a esa cara.
 - **[APROBADO]** La selección de bloques para romper y colocar se realiza desde el punto exacto de la pantalla donde toca el jugador, no desde una mira fija en el centro. La interacción puede iniciarse en cualquier zona de pantalla que no esté ocupada por un control táctil existente.
-- **[APROBADO]** La rotura y la colocación tienen una distancia máxima desde el jugador. El valor exacto de esa distancia está pendiente de definición.
+- **[APROBADO]** La rotura y la colocación tienen una distancia máxima de 8 bloques desde el jugador.
 - **[APROBADO]** El objetivo de rotura se actualiza continuamente mientras la pulsación sigue activa. Si cambia la vista y otro bloque queda bajo el punto tocado, ese nuevo bloque pasa a ser el objetivo; no se conserva el bloque inicial.
 - **[APROBADO]** No habrá botones táctiles separados para romper y colocar bloques. Se aprovecha el punto de contacto de la pantalla como cursor de interacción.
-- **[EN DESARROLLO]** Para la primera prueba se usa un alcance configurable provisional de 6 unidades desde el jugador (el rayo descuenta la separación cuerpo-cámara) y un umbral provisional de 0,7 segundos para romper. Ambos valores son técnicos y deberán revisarse en el teléfono; no fijan el diseño definitivo.
+- **[EN DESARROLLO]** El alcance aprobado es de 8 unidades desde el jugador. El umbral técnico provisional de rotura es de 0,7 segundos; la colocación solo se activa con un toque deliberado de hasta 0,18 segundos. Soltar entre 0,18 y 0,7 segundos cancela ambas operaciones. El umbral de toque es técnico y deberá revisarse en el teléfono.
 - **[IDEA]** Selección del material que se colocará, interfaz de inventario y reglas de disponibilidad de bloques; todavía no definidas.
 - **[PROPUESTA]** Crear desniveles, canales, zanjas, túneles, terrazas y explanaciones.
 - **[IDEA]** Sistemas de estabilidad, derrumbes o límites geológicos.
@@ -273,6 +273,8 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [EN DESARROLLO] | Interacción táctil voxel implementada y validada automáticamente: toque breve coloca césped en la cara tocada; mantener pulsado rompe el voxel bajo el rayo recalculado continuamente. Alcance 6 unidades desde el jugador y umbral 0,7 s provisionales. Prueba táctil física pendiente. | Commit `227cf32`; GitHub Actions 51899076529; artifact 17892973062; APK SHA-256 `d280e1f86091171941df6e873090e64d8fd234f6606abf074bf3bf384becba4e`. |
 | 2026-12-25 | [TERMINADO] | Mallas iniciales completas antes de mostrar el terreno; botón de salto táctil y barra espaciadora; textos de ayuda eliminados. CI headless y emulador Android 16 KB pasan. | GitHub Actions 51893144729; artifact 17890698238; APK SHA-256 `7b0f3f45206e71e2730f1624f6c8fac3f44133d171925c958850ed2cdbce4d3c`; commit `ca8540e`. |
 | 2026-12-25 | [TERMINADO] | El director confirmó que la APK con carga sincronizada, salto táctil y HUD sin rótulos funciona correctamente en su teléfono Android físico. | Confirmación del director tras probar el artefacto 17890698238 (workflow 51893144729). |
+| 2026-12-26 | [APROBADO] | Aumentar a 8 bloques la distancia máxima común para romper y colocar. | Solicitud expresa del director tras probar la interacción voxel. |
+| 2026-12-26 | [EN DESARROLLO] | Corrección de cinco incidencias: colocación accidental al moverse/saltar; colocar al cancelar una rotura rápida; huecos visuales al remallar; cámara que no recuperaba el dedo de interacción; alcance aumentado a 8 bloques. | Reporte del director y correcciones técnicas de esta tarea. |
 
 
 ## 25. Prototipo de exploración en primera persona para Android
@@ -581,35 +583,34 @@ Documentación: [game/README.md](game/README.md).
 **[APROBADO] Comportamiento**
 - El punto de interacción se obtiene de la coordenada exacta donde se toca la pantalla, no de una mira fija en el centro.
 - Cualquier zona de pantalla libre de controles existentes puede seleccionar un bloque; el joystick y el botón de salto conservan prioridad en sus áreas.
-- Toque breve sobre una cara: colocar césped (ID 1) en la celda contigua, identificada por \`VoxelRaycastResult.previous_position\`.
+- Toque breve y deliberado sobre una cara: colocar césped (ID 1) en la celda contigua, identificada por \`VoxelRaycastResult.previous_position\`.
 - Mantener la pulsación: romper el bloque identificado por \`VoxelRaycastResult.position\`.
 - El objetivo se recalcula durante toda la pulsación. Al cambiar la vista y apuntar a otro bloque, el progreso de rotura se reinicia para ese nuevo bloque.
 - No se añaden botones separados para romper o colocar bloques.
-- La misma distancia máxima se aplica a ambas operaciones.
+- La distancia máxima común para romper y colocar es de **8 bloques desde el jugador**.
 
-**[EN DESARROLLO] Implementación y validación automatizada**
-- `Camera3D.project_ray_origin()` y `project_ray_normal()` crean el rayo desde el contacto real. El objetivo se recalcula durante la pulsación; cambiar de voxel reinicia el progreso.
-- Toque corto: colocar césped ID 1 en `VoxelRaycastResult.previous_position`. Pulsación mantenida: romper `VoxelRaycastResult.position` tras 0,7 s sobre el mismo voxel.
-- El alcance provisional de 6 unidades se mide desde el jugador. El cálculo resta la separación cuerpo-cámara al máximo de `VoxelTool.raycast()`, para que el alcance total no supere el límite.
-- Antes de editar se comprueba `VoxelTerrain.bounds`, `is_area_editable()`, que la celda destino esté vacía y que la colocación no interseque la cápsula del jugador.
-- No se añadieron botones de romper o colocar. El joystick y el botón de salto conservan sus regiones táctiles.
-- GitHub Actions [51899076529](https://github.com/ElFast-dev/Juego/actions/runs/51899076529) completó ambos jobs con `success`. Los marcadores headless `VOXEL_BLOCK_INTERACTION: PASS` y `VOXEL_EDITED_TERRAIN_MESHES: PASS` verificaron raycast, cara contigua, alcance, rotura, colocación y remeshing. El emulador Android API 36 x86_64 con páginas de 16 KB terminó con `VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS`.
-- APK DEBUG: artefacto `juego-android-exploration-debug`, ID `17892973062`. Tamaño **171.153.775 bytes**, ABI ARM64-v8a y x86_64, SDK 36, seis bibliotecas nativas sin compresión y ELF compatible con 16 KB. SHA-256: `d280e1f86091171941df6e873090e64d8fd234f6606abf074bf3bf384becba4e`. El ZIP y el APK pasaron `unzip -t`; `sha256sum -c` devolvió `OK`.
-- **Prueba física pendiente:** el director debe confirmar en su teléfono la colocación por toque corto, la rotura por pulsación mantenida y el cambio de objetivo al mover la vista. También debe evaluar si el alcance de 6 unidades y el umbral de 0,7 s son cómodos.
+**[EN DESARROLLO] Correcciones solicitadas el 2026-12-26**
+- Evitar colocación accidental al caminar o saltar: la colocación requiere que el jugador esté en el suelo, quieto, sin joystick, salto ni movimiento de teclado durante la interacción.
+- Separar toque de cancelación de rotura: hasta 0,18 s se reconoce un toque deliberado para colocar; entre 0,18 y 0,7 s no se realiza ninguna acción; a partir de 0,7 s sobre el mismo voxel se rompe.
+- El joystick reserva toda la zona inferior izquierda usada para movimiento, no solo el círculo dibujado, para que esos contactos no inicien una edición de bloques.
+- Al cancelar el evento táctil del sistema operativo no se coloca ningún bloque.
+- Corregir la reasignación de cámara: si un segundo dedo controla la vista y se levanta, el dedo que mantiene la interacción recupera el control de cámara, sin interrumpir la rotura.
+- Proteger el volumen de apoyo bajo los pies y el espacio de la cápsula del jugador: no se rompe ni coloca un voxel que intersecte esa zona.
+- Mitigar los huecos transitorios del remallado: dibujar temporalmente una malla cúbica con el aspecto del bloque que se está rompiendo durante dos frames renderizados, y retirarla después. No es una solución universal para operaciones que modifiquen muchos bloques a la vez.
 
-**[EN DESARROLLO] Parámetros iniciales de la prueba**
+**[EN DESARROLLO] Parámetros de prueba**
 - Material seleccionado: césped, ID 1.
-- Alcance configurable: 6 unidades desde el jugador; el cálculo del rayo descuenta la separación entre el cuerpo y la cámara para respetar ese máximo. Es un valor técnico inicial, pendiente de ajuste con la prueba física.
-- Umbral de pulsación mantenida: 0,7 segundos sobre el mismo voxel. Cambiar de objetivo reinicia el progreso.
-- Si el dedo se desplaza más de 18 píxeles antes de soltar, no se interpreta como colocación; se considera un gesto de arrastre/cámara.
-- Se rechaza editar fuera de \`VoxelTerrain.bounds\`, en regiones no cargadas/editables, colocar sobre un voxel ocupado o crear un bloque que interseque al jugador.
-- Las áreas del joystick y del salto se reservan para esos controles; el resto de la pantalla queda disponible para la selección del mundo.
+- Alcance máximo aprobado: 8 unidades desde el jugador.
+- Tiempo provisional de rotura: 0,7 segundos sobre el mismo voxel. Cambiar el objetivo reinicia el progreso.
+- Tiempo máximo de toque para colocar: 0,18 segundos. Una pulsación entre 0,18 y 0,7 segundos se cancela, no coloca.
+- Arrastre superior a 18 píxeles, movimiento/salto o uso del joystick cancela la colocación por toque.
+- Se rechaza editar fuera de \`VoxelTerrain.bounds\`, en regiones no cargadas/editables, colocar sobre un voxel ocupado o crear un bloque que interseque la cápsula o el apoyo del jugador.
 
 **[EN DESARROLLO] Verificación**
-- Raycast desde un punto de pantalla arbitrario, identificando el voxel impactado y la celda contigua.
-- Prueba de distancia máxima.
-- Prueba de rotura de un bloque sólido y colocación de césped en una celda vacía.
-- Verificación del remeshing después de las ediciones.
-- Marcador de CI: \`VOXEL_BLOCK_INTERACTION: PASS\`.
+- Pruebas de toque corto, cancelación intermedia, uso del joystick/salto y estado en el aire.
+- Prueba de recuperación de cámara al soltar el segundo dedo.
+- Raycast con alcance de 8 bloques, identificación de cara adyacente, rotura, colocación y remeshing.
+- Prueba de cobertura visual temporal y protección del bloque de apoyo.
+- Marcadores CI: \`VOXEL_INPUT_GESTURE_REGRESSIONS: PASS\`, \`VOXEL_BREAK_VISUAL_COVER: PASS\` y \`VOXEL_PLAYER_SUPPORT_PROTECTION: PASS\`, además de los marcadores de interacción y remeshing.
 
 **Fuera de alcance:** inventario, selector de materiales, costes, recogida de bloques, guardado persistente y otras herramientas de edición.
