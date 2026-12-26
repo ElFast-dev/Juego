@@ -2,7 +2,7 @@
 
 > **Estado del proyecto:** preproducción; prototipo de exploración Android en desarrollo.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 2.5  
+> **Versión del documento:** 2.6  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -257,7 +257,8 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [APROBADO] | Primer prototipo Android de exploración: mundo voxel procedural visible, primera persona, joystick virtual izquierdo y mirada por arrastre derecho; sin sistemas de colonia ni gestión. | Aprobación explícita del director en el chat. |
 | 2026-12-25 | [TERMINADO] | Prototipo de exploración compilado y validado en CI: 18 bloques voxel, capas verificadas, APK Gradle, ELF/ZIP de 16 KB y arranque en emulador Android API 36. La prueba física de esta build queda pendiente. | GitHub Actions 51880762651; artifact 17885573814; SHA-256 de APK `49e19df1f7650eb2af5495e1eedd227f725906582dd8a90ea3657347b4fa0d33`. |
 | 2026-12-25 | [EN DESARROLLO] | Incidencia reportada: aparición bajo el terreno. Se desactiva la gravedad hasta detectar con raycast la colisión real en la superficie y se añade un criterio obligatorio a CI/emulador. | Reporte del director tras probar la APK de exploración. |
-| 2026-12-26 | [TERMINADO] | Corrección de aparición validada: jugador bloqueado hasta que raycast encuentra la colisión del terreno; CI headless y emulador Android registran `VOXEL_PLAYER_SPAWN_COLLISION: PASS`. La prueba física del director queda pendiente. | GitHub Actions 51887459720; artifact 17888089655; APK SHA-256 `76ed1fa18e8d61320659b47e5db2d5da8bc77e6b7d6cbf36d6f8e5b821de87f0`. |
+| 2026-12-25 | [TERMINADO] | Corrección de aparición validada en CI y confirmada físicamente: el director informó que la APK abre, aparece sobre los bloques y permite caminar. | GitHub Actions 51887459720; artifact 17888089655; APK SHA-256 `76ed1fa18e8d61320659b47e5db2d5da8bc77e6b7d6cbf36d6f8e5b821de87f0`; confirmación del director. |
+| 2026-12-25 | [APROBADO] | Ocultar el terreno hasta procesar las mallas de todo el volumen inicial, añadir salto táctil y por barra espaciadora, y retirar los rótulos de ayuda del HUD. | Aprobación expresa del director en el chat. |
 
 
 ## 25. Prototipo de exploración en primera persona para Android
@@ -304,10 +305,28 @@ Investigación: [docs/INVESTIGACION_PROTOTIPO_EXPLORACION_ANDROID.md](docs/INVES
 **[TERMINADO] Corrección del punto de aparición**
 El director reportó que la primera build de exploración mostraba el terreno por encima de la cámara, como si el jugador hubiera aparecido debajo del mapa. La secuencia de arranque podía activar la gravedad antes de que Voxel Tools terminara de registrar las colisiones del suelo. Se corrigió desactivando la física del jugador durante la carga inicial y habilitándola solo después de que un raycast vertical detecte la colisión real del terreno y recoloque la cápsula 0,06 unidades sobre la superficie.
 
-La corrección pasó en headless y en emulador Android API 36 x86_64 de 16 KB: ambos registraron `VOXEL_PLAYER_SPAWN_COLLISION: PASS`. La CI ahora exige ese marcador antes de aceptar la APK. La validación física de esta build en el teléfono del director sigue pendiente.
+La corrección pasó en headless y en emulador Android API 36 x86_64 de 16 KB: ambos registraron `VOXEL_PLAYER_SPAWN_COLLISION: PASS`. La CI exige ese marcador antes de aceptar la APK. El director confirmó después que en su teléfono aparece sobre los bloques y puede caminar.
 
-**[IDEA] Validación física pendiente**
-La siguiente comprobación es instalar esta nueva build en el teléfono del director y probar movimiento, giro de cámara, colisiones y estabilidad visual. La prueba de emulador y la instalación de la APK anterior de estructura vacía no sustituyen esta validación física. Todavía no se han medido FPS, memoria, temperatura ni consumo.
+**[TERMINADO] Validación física de la corrección de aparición**
+El director confirmó el 2026-12-25 que instaló la APK DEBUG corregida en su teléfono Android: aparece encima de los bloques y puede caminar. Esta comprobación física confirma la solución del problema de aparición; todavía no valida rendimiento sostenido ni el nuevo HUD de salto.
+
+**[APROBADO] Mejoras de carga y controles (2026-12-25)**
+- Mantener oculto el terreno mientras se procesan las mallas de todo el volumen inicial.
+- Activar el jugador solo después de completar el procesado de mallas y confirmar el suelo mediante raycast físico.
+- Añadir un botón circular de salto en la zona inferior derecha del HUD Android.
+- Permitir también salto con la barra espaciadora en escritorio.
+- Retirar los textos «MOVER» y «DESLIZA PARA MIRAR», conservando joystick y gesto de cámara.
+
+**[EN DESARROLLO] Implementación y verificación de estas mejoras**
+- `VoxelViewer.view_distance` se amplía a 40, dentro del límite de `VoxelTerrain.max_view_distance`, para cubrir el mapa inicial finito de 18 bloques.
+- `VoxelTerrain.is_area_meshed()` se comprueba sobre `VoxelTerrain.bounds`; el terreno se mantiene invisible hasta que todo ese volumen se haya procesado.
+- El raycast de aparición sigue siendo una comprobación independiente, porque el estado de malla no garantiza por sí solo que la colisión física ya esté disponible.
+- El HUD dibuja el botón de salto sin imágenes externas; la entrada táctil se separa de la zona de cámara y utiliza el mismo impulso vertical que la barra espaciadora.
+- La CI exige marcadores separados para mallas iniciales, salto táctil/teclado, colisión de aparición y arranque del prototipo.
+
+**[IDEA] Evaluación física y rendimiento pendientes**
+- Probar el botón de salto y la estabilidad visual en el teléfono del director.
+- Medir FPS, memoria, temperatura y consumo cuando se defina un dispositivo objetivo representativo.
 
 
 ---

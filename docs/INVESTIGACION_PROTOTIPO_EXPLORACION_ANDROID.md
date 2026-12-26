@@ -75,3 +75,38 @@ La documentación de Voxel Tools indica que las colisiones se construyen junto c
 El log debe contener `VOXEL_PLAYER_SPAWN_COLLISION: PASS`. El smoke test Android también exige este marcador, para no aceptar una build que simplemente arranque pero deje al jugador sin suelo.
 
 La ejecución [GitHub Actions 51887459720](https://github.com/ElFast-dev/Juego/actions/runs/51887459720) completó ambos jobs con `success`. El log registra `VOXEL_PLAYER_SPAWN_COLLISION: PASS` en headless y en la ejecución Android; el emulador de 16 KB concluyó `VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS`. La APK resultante tiene SHA-256 `76ed1fa18e8d61320659b47e5db2d5da8bc77e6b7d6cbf36d6f8e5b821de87f0`.
+
+
+## 11. Procesado de mallas iniciales y salto
+
+### Espera de mallas: alternativas y decisión
+
+Se compararon tres enfoques para evitar enseñar bloques mientras sus mallas siguen procesándose:
+
+1. Demora fija: sencilla, pero depende de la velocidad del dispositivo y no demuestra que el terreno esté listo. Se descarta como criterio de aceptación.
+2. Esperar solo el chunk del punto de aparición: protege el spawn, pero deja que otros chunks visibles aparezcan después. Es insuficiente para el problema reportado.
+3. Consultar `VoxelTerrain.is_area_meshed()` sobre el volumen inicial completo: usa el estado real del mesher y es la opción adoptada para este mapa finito.
+
+El mapa inicial tiene límites de 48×32×48 vóxeles y 18 bloques de 16³. El `VoxelViewer` usa distancia 40, igual al límite máximo configurado en el terreno, para incluir los centros de los bloques de este parche. El terreno inicia con `visible = false`; se muestra después de que `is_area_meshed()` confirma el procesamiento de todo `VoxelTerrain.bounds`. Después se ejecuta el raycast independiente del punto de aparición: el indicador de malla no sustituye la verificación de colisión física.
+
+Esta espera completa es adecuada para el prototipo acotado. No debe trasladarse sin cambios a un mundo infinito o con streaming: en ese escenario se necesitará esperar solo la región de carga inicial alrededor del jugador y gestionar progresivamente los chunks que entren en el campo de visión.
+
+### Salto táctil y escritorio
+
+El jugador conserva su movimiento horizontal y gravedad. Se añade un impulso vertical único cuando `CharacterBody3D.is_on_floor()` confirma contacto con el suelo. El mismo indicador de solicitud lo alimentan la barra espaciadora (escritorio) y un botón vectorial dibujado en la esquina inferior derecha (Android). No hay salto doble ni tolerancia adicional de salto.
+
+El botón tiene un área táctil algo mayor que el círculo visible para facilitar el uso. Esa área se separa del dedo asignado a la cámara; la cámara sigue respondiendo al arrastre en el resto de la mitad derecha. Se eliminan los rótulos de ayuda y no se incorporan imágenes ni dependencias.
+
+### Verificación automatizada añadida
+
+- Headless: confirma que el punto central del botón queda dentro de su hitbox y una posición externa queda fuera.
+- Headless y Android: simula una pulsación de espacio y una solicitud de salto táctil y exige el marcador `VOXEL_MOBILE_CONTROLS: PASS`.
+- Headless y Android: exige `VOXEL_INITIAL_TERRAIN_MESHES: PASS`, `VOXEL_PLAYER_SPAWN_COLLISION: PASS` y `VOXEL_EXPLORATION_PROTOTYPE: PASS`.
+- Android: el smoke test espera esos marcadores en Logcat antes de considerar válida la APK.
+
+### Fuentes oficiales consultadas el 2026-12-25
+
+- Voxel Tools `VoxelTerrain`: `is_area_meshed()` informa que un área terminó el procesamiento de meshing y es el criterio apropiado si el juego necesita geometría o colisionadores: https://voxel-tools.readthedocs.io/en/latest/api/VoxelTerrain/
+- Voxel Tools `VoxelViewer`: `view_distance` determina hasta dónde se generan vóxeles, y `requires_visuals` solicita la creación de mallas: https://voxel-tools.readthedocs.io/en/latest/api/VoxelViewer/
+- Godot `CharacterBody3D`: `is_on_floor()` permite limitar el salto al contacto con una superficie: https://docs.godotengine.org/en/4.8/classes/class_characterbody3d.html
+- Godot, tutorial de salto en 3D: https://docs.godotengine.org/en/4.8/getting_started/first_3d_game/06.jump_and_squash.html

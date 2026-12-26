@@ -4,9 +4,9 @@
 
 set -eu
 
-: "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE no está definido}"
-: "${PROJECT_PATH:?PROJECT_PATH no está definido}"
-: "${ANDROID_PACKAGE:?ANDROID_PACKAGE no está definido}"
+: "$GITHUB_WORKSPACE"
+: "$PROJECT_PATH"
+: "$ANDROID_PACKAGE"
 
 APK_PATH="$GITHUB_WORKSPACE/$PROJECT_PATH/build/juego-android-exploration-debug.apk"
 if [ ! -s "$APK_PATH" ]; then
@@ -24,7 +24,7 @@ if [ "$PAGE_SIZE" != "16384" ]; then
 fi
 
 if [ "$PAGE_SIZE" != "16384" ]; then
-    echo "No se confirmó un tamaño de página de 16 KB: ${PAGE_SIZE:-desconocido}" >&2
+    echo "No se confirmó un tamaño de página de 16 KB: $PAGE_SIZE" >&2
     exit 1
 fi
 
@@ -34,11 +34,13 @@ adb logcat -c
 adb shell monkey -p "$ANDROID_PACKAGE" 1
 
 attempt=0
-while [ "$attempt" -lt 30 ]; do
+while [ "$attempt" -lt 60 ]; do
     LOGS="$(adb logcat -d 2>/dev/null || true)"
 
     if printf '%s\n' "$LOGS" | grep -Fq "VOXEL_EXPLORATION_PROTOTYPE: PASS" \
-        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PLAYER_SPAWN_COLLISION: PASS"; then
+        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PLAYER_SPAWN_COLLISION: PASS" \
+        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_INITIAL_TERRAIN_MESHES: PASS" \
+        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_MOBILE_CONTROLS: PASS"; then
         echo "VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS"
         exit 0
     fi
@@ -53,5 +55,5 @@ while [ "$attempt" -lt 30 ]; do
 done
 
 adb logcat -d
-echo "La aplicación no confirmó el terreno del prototipo en el emulador." >&2
+echo "La aplicación no confirmó terreno y controles completos en el emulador." >&2
 exit 1

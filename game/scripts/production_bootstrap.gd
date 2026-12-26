@@ -2,6 +2,9 @@ extends Node3D
 
 const VOXEL_EXTENSION_PATH := "res://addons/zylann.voxel/voxel.gdextension"
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
+const INITIAL_MESH_TIMEOUT_ATTEMPTS := 240
+const INITIAL_MESH_POLL_INTERVAL := 0.25
+const SPAWN_COLLISION_TIMEOUT_ATTEMPTS := 120
 const REQUIRED_CLASSES := [
 	"VoxelTerrain",
 	"VoxelMesherBlocky",
@@ -28,6 +31,9 @@ func _initialize_prototype() -> void:
 			_fail("Voxel Tools no registró la clase: " + required_class)
 			return
 
+	if not _run_mobile_controls_smoke_test():
+		return
+
 	var noise := FastNoiseLite.new()
 	noise.seed = 24681357
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -47,6 +53,9 @@ func _initialize_prototype() -> void:
 	var terrain := _create_terrain()
 	if terrain == null:
 		return
+	# El terreno permanece oculto hasta que todas las mallas del mapa inicial
+	# hayan sido procesadas; así no se muestran chunks a medio construir.
+	terrain.visible = false
 	add_child(terrain)
 	_create_environment()
 
@@ -57,7 +66,7 @@ func _initialize_prototype() -> void:
 
 	var surface := int(builder.call("get_surface_height", 1, 1))
 	player.position = Vector3(1.5, float(surface + 1) + 0.04, 1.5)
-	# La gravedad no se activa hasta confirmar una colisión real del terreno.
+	# No activar gravedad, entrada ni movimiento durante la preparación del mundo.
 	player.velocity = Vector3.ZERO
 	player.set_physics_process(false)
 	add_child(player)
@@ -165,18 +174,74 @@ func _create_environment() -> void:
 	add_child(sun)
 
 
+func _run_mobile_controls_smoke_test() -> bool:
+	var hud_script := load("res://scripts/mobile_touch_hud.gd") as Script
+	if hud_script == null:
+		_fail("No se pudo cargar el HUD táctil.")
+		return false
+
+	var hud := hud_script.new() as Control
+	if hud == null:
+		_fail("No se pudo instanciar el HUD táctil.")
+		return false
+	hud.size = Vector2(1000.0, 1000.0)
+	var jump_center := Vector2(840.0, 800.0)
+	var jump_hit_test := bool(hud.call("is_jump_button_position", jump_center))
+	var outside_hit_test := bool(
+		hud.call("is_jump_button_position", Vector2(500.0, 500.0))
+	)
+	if not jump_hit_test or outside_hit_test:
+		hud.free()
+		_fail("La zona táctil del botón de salto no supera la prueba.")
+		return false
+
+	var test_player := PLAYER_SCENE.instantiate() as CharacterBody3D
+	if test_player == null:
+		hud.free()
+		_fail("No se pudo instanciar el jugador para probar el salto.")
+		return false
+	test_player.set("_controls_enabled", true)
+	test_player.set("_touch_hud", hud)
+
+	var space_event := InputEventKey.new()
+	space_event.keycode = KEY_SPACE
+	space_event.pressed = true
+	test_player.call("_input", space_event)
+	var keyboard_jump := bool(test_player.get("_jump_requested"))
+	test_player.set("_jump_requested", false)
+
+	var touch_jump := bool(test_player.call("_request_mobile_jump", jump_center))
+	test_player.free()
+	hud.free()
+
+	if not keyboard_jump or not touch_jump:
+		_fail("El salto no quedó solicitado desde teclado y pantalla táctil.")
+		return false
+
+	print("VOXEL_MOBILE_CONTROLS: PASS")
+	return true
+
+
 func _validate_terrain(terrain: Node3D, builder: Object, player: CharacterBody3D) -> void:
-	var area := AABB(Vector3(0, -16, 0), Vector3(16, 32, 16))
+	# Esperar el volumen completo del mapa finito, no solo el chunk del spawn.
+	# El viewer usa 40 voxels, suficiente para cubrir los 18 bloques del prototipo.
+	var initial_area: AABB = terrain.get("bounds")
 	var meshed := false
-	for attempt in range(120):
-		if bool(terrain.call("is_area_meshed", area)):
+	for attempt in range(INITIAL_MESH_TIMEOUT_ATTEMPTS):
+		if bool(terrain.call("is_area_meshed", initial_area)):
 			meshed = true
 			break
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(INITIAL_MESH_POLL_INTERVAL).timeout
 
 	if not meshed:
-		_fail("El área inicial no terminó de procesarse en 30 segundos.")
+		var statistics: Dictionary = terrain.call("get_statistics")
+		_fail(
+			"El volumen inicial no terminó de procesar sus mallas. Estadísticas: "
+			+ str(statistics)
+		)
 		return
+	print("VOXEL_INITIAL_TERRAIN_MESHES: PASS")
+	print("Volumen inicial procesado por completo: ", initial_area)
 
 	var tool: Object = terrain.call("get_voxel_tool")
 	if tool == null:
@@ -195,8 +260,8 @@ func _validate_terrain(terrain: Node3D, builder: Object, player: CharacterBody3D
 		)
 		return
 
-	# is_area_meshed() confirma el procesado de malla, pero la aparición requiere
-	# comprobar por separado que la colisión ya está registrada en el mundo físico.
+	# is_area_meshed() confirma el procesado de malla, pero el spawn requiere
+	# comprobar por separado que la colisión real esté registrada en el mundo físico.
 	var spawn_collision: Dictionary = {}
 	var spawn_origin_x := player.global_position.x
 	var spawn_origin_z := player.global_position.z
@@ -206,7 +271,7 @@ func _validate_terrain(terrain: Node3D, builder: Object, player: CharacterBody3D
 	ray_query.collision_mask = int(terrain.get("collision_layer"))
 	ray_query.exclude = [player.get_rid()]
 
-	for attempt in range(120):
+	for attempt in range(SPAWN_COLLISION_TIMEOUT_ATTEMPTS):
 		await get_tree().physics_frame
 		spawn_collision = get_world_3d().direct_space_state.intersect_ray(ray_query)
 		if not spawn_collision.is_empty():
@@ -225,13 +290,17 @@ func _validate_terrain(terrain: Node3D, builder: Object, player: CharacterBody3D
 	)
 	player.velocity = Vector3.ZERO
 	await get_tree().physics_frame
+	terrain.visible = true
+	await get_tree().process_frame
+	player.call("set_controls_enabled", true)
 	player.set_physics_process(true)
 
 	print("VOXEL_PLAYER_SPAWN_COLLISION: PASS")
+	print("VOXEL_PLAYER_CONTROLS_ENABLED: PASS")
 	print("Jugador colocado sobre la colisión real del terreno en Y=", ground_height)
 
 	print("VOXEL_EXPLORATION_PROTOTYPE: PASS")
-	print("Terreno procedural finito, tres materiales y primera persona inicializados.")
+	print("Terreno procedural finito, mallas iniciales y primera persona inicializados.")
 	if DisplayServer.get_name() == "headless":
 		get_tree().quit(0)
 

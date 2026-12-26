@@ -5,12 +5,16 @@ const LOOK_SENSITIVITY := 0.0032
 const MAX_LOOK_PITCH := 1.25
 const WALK_SPEED := 4.5
 const GRAVITY := 22.0
+const JUMP_VELOCITY := 7.0
 
 @onready var _camera: Camera3D = $Camera3D
 var _touch_hud: Control
 var _move_touch_id := -1
 var _look_touch_id := -1
+var _jump_touch_id := -1
 var _joystick_vector := Vector2.ZERO
+var _jump_requested := false
+var _controls_enabled := false
 
 
 func _ready() -> void:
@@ -22,7 +26,7 @@ func _ready() -> void:
 	else:
 		viewer.set("requires_visuals", true)
 		viewer.set("requires_collisions", true)
-		viewer.set("view_distance", 24)
+		viewer.set("view_distance", 40)
 		_camera.add_child(viewer)
 
 	if OS.has_feature("mobile"):
@@ -33,12 +37,32 @@ func _ready() -> void:
 		_touch_hud.set_script(load("res://scripts/mobile_touch_hud.gd"))
 		_touch_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_touch_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_touch_hud.visible = _controls_enabled
 		canvas.add_child(_touch_hud)
-	elif DisplayServer.get_name() != "headless":
+
+
+func set_controls_enabled(enabled: bool) -> void:
+	_controls_enabled = enabled
+	if is_instance_valid(_touch_hud):
+		_touch_hud.visible = enabled
+
+	if not enabled:
+		_move_touch_id = -1
+		_look_touch_id = -1
+		_jump_touch_id = -1
+		_joystick_vector = Vector2.ZERO
+		_jump_requested = false
+		_update_hud()
+		if not OS.has_feature("mobile") and DisplayServer.get_name() != "headless":
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif not OS.has_feature("mobile") and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _input(event: InputEvent) -> void:
+	if not _controls_enabled:
+		return
+
 	if event is InputEventScreenTouch:
 		_handle_touch(event as InputEventScreenTouch)
 	elif event is InputEventScreenDrag:
@@ -51,8 +75,11 @@ func _input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventKey:
 		var key_event := event as InputEventKey
-		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if key_event.pressed and not key_event.echo:
+			if key_event.keycode == KEY_SPACE:
+				_jump_requested = true
+			elif key_event.keycode == KEY_ESCAPE and not OS.has_feature("mobile"):
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _handle_touch(event: InputEventScreenTouch) -> void:
@@ -62,6 +89,8 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 			if _move_touch_id == -1:
 				_move_touch_id = event.index
 				_update_joystick(event.position)
+		elif _jump_touch_id == -1 and _request_mobile_jump(event.position):
+			_jump_touch_id = event.index
 		elif event.position.x >= viewport.x * 0.46 and _look_touch_id == -1:
 			_look_touch_id = event.index
 	else:
@@ -71,6 +100,8 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 			_update_hud()
 		if event.index == _look_touch_id:
 			_look_touch_id = -1
+		if event.index == _jump_touch_id:
+			_jump_touch_id = -1
 
 
 func _handle_drag(event: InputEventScreenDrag) -> void:
@@ -78,6 +109,15 @@ func _handle_drag(event: InputEventScreenDrag) -> void:
 		_update_joystick(event.position)
 	elif event.index == _look_touch_id:
 		_apply_look(event.screen_relative)
+
+
+func _request_mobile_jump(position: Vector2) -> bool:
+	if not is_instance_valid(_touch_hud):
+		return false
+	if not bool(_touch_hud.call("is_jump_button_position", position)):
+		return false
+	_jump_requested = true
+	return true
 
 
 func _update_joystick(position: Vector2) -> void:
@@ -117,9 +157,15 @@ func _physics_process(delta: float) -> void:
 
 	velocity.x = direction.x * WALK_SPEED
 	velocity.z = direction.z * WALK_SPEED
+
+	var wants_jump := _jump_requested
+	_jump_requested = false
 	if is_on_floor():
-		if velocity.y < 0.0:
+		if wants_jump:
+			velocity.y = JUMP_VELOCITY
+		elif velocity.y < 0.0:
 			velocity.y = 0.0
 	else:
 		velocity.y -= GRAVITY * delta
+
 	move_and_slide()
