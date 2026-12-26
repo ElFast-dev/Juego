@@ -167,7 +167,7 @@ Fuentes:
 2. **Arrastre de un dedo = cámara.** Si el contacto se desplaza más de 18 px sin que exista otro dedo dedicado a la cámara, se cancela la edición y el gesto pasa a rotar la vista.
 3. **Multitáctil para editar y mirar.** Mientras un dedo mantiene la interacción, otro contacto libre controla la cámara. El rayo de edición se vuelve a calcular con la cámara nueva, de modo que el bloque seleccionado sigue cambiando conforme a la vista.
 4. **Sin transferencia de cámara al soltar.** Al levantar el dedo de cámara, no se entrega automáticamente la cámara al dedo que mantiene la rotura. Se evita que el mismo contacto vuelva a provocar el problema original.
-5. **Construcción en movimiento.** El contacto de colocación no se invalida por el joystick, el botón de salto o el estado en el aire. Así se puede caminar con un dedo y colocar con otro.
+5. **Construcción en movimiento y zonas táctiles.** El contacto de colocación no se invalida por el joystick, el botón de salto o el estado en el aire. Así se puede caminar con un dedo y colocar con otro. La zona del joystick reserva su círculo con un margen 1,55×, no un rectángulo que bloquee una cuarta parte de la pantalla.
 6. **Construcción bajo los pies.** La protección de rotura del bloque de apoyo se mantiene, pero la protección de colocación solo comprueba que el nuevo bloque no atraviese la cápsula del jugador. El espacio situado inmediatamente bajo los pies puede recibir un bloque durante un salto.
 7. **Sin cubo verde temporal.** Se elimina la malla cúbica uniforme que se colocaba brevemente sobre el bloque roto.
 

@@ -584,6 +584,7 @@ Documentación: [game/README.md](game/README.md).
 **[APROBADO] Reglas de juego**
 - El jugador selecciona el bloque desde la coordenada exacta del contacto de pantalla; no se utiliza una mira fija.
 - El contacto puede empezar en cualquier área libre de controles táctiles. El joystick y el botón de salto conservan prioridad en sus zonas.
+- La zona reservada del joystick se limita a una hitbox circular de 1,55 veces el radio visible, en lugar de bloquear toda la esquina inferior izquierda. El espacio restante vuelve a estar disponible para seleccionar bloques mientras otro dedo mueve al personaje.
 - Un toque breve sobre una cara coloca césped (ID 1) en la celda contigua devuelta por `VoxelRaycastResult.previous_position`.
 - Mantener la pulsación rompe el bloque devuelto por `VoxelRaycastResult.position`.
 - La selección se actualiza cuando cambia el punto de contacto o la cámara. La distancia máxima de romper/colocar es de 8 bloques desde el jugador.
