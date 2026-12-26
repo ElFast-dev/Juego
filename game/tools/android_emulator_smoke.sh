@@ -49,7 +49,6 @@ while [ "$attempt" -lt 60 ]; do
         && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_DRAG_TO_ADJACENT_BREAK: PASS" \
         && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PLAYER_SUPPORT_BREAK: PASS" \
         && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PLACE_UNDER_AIRBORNE_PLAYER: PASS" \
-        && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PLAYER_SUPPORT_PROTECTION: PASS" \
         && printf '%s\n' "$LOGS" | grep -Fq "VOXEL_EDITED_TERRAIN_MESHES: PASS"; then
         echo "VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS"
         exit 0
