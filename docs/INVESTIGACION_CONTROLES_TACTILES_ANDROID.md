@@ -19,7 +19,7 @@ La implementación revisada adopta esta separación y mantiene la posibilidad de
 
 ### 2.1 Minecraft Bedrock para Android
 
-Minecraft Bedrock documenta varios modos táctiles:
+Minecraft Bedrock documenta varios modos táctiles y ha tenido que corregir varias veces la coordinación entre pulsaciones, gestos de cámara, botones táctiles y rotura retardada. En sus notas oficiales de la versión 1.19.50 señala una mejora expresa en la forma en que las pulsaciones de botones y el movimiento de cámara trabajan conjuntamente; también expone la opción de rotura retardada en creativo. Esto confirma que la interferencia entre mirar y pulsar para interactuar es un problema real de diseño, no una peculiaridad de nuestro prototipo.
 
 - **Joystick y toque para interactuar:** joystick para desplazarse; el resto de la pantalla permite mirar; tocar y mantener sobre bloques realiza la interacción.
 - **D-pad y toque para interactuar:** cambia el control de movimiento, pero mantiene la vista por arrastre y la interacción contextual.
@@ -72,7 +72,24 @@ La guía oficial de Roblox para jugar en móvil recomienda:
 Fuente oficial:
 - Roblox Creator Hub, controles móviles: https://create.roblox.com/docs/education/educator-onboarding/2-playing-on-roblox
 
-### 2.4 Terraria para móviles
+### 2.4 Mini World: CREATA
+
+La wiki de Mini World documenta de forma explícita:
+- Joystick izquierdo para avanzar, retroceder y desplazarse lateralmente.
+- Deslizar la pantalla para orientar la cámara.
+- Mantener pulsado un bloque para romperlo y recogerlo.
+- Tocar el suelo para colocar el bloque seleccionado.
+- La opción de sensibilidad de cámara y salto automático; también documenta un ajuste para bloquear la dirección de la vista.
+
+**Qué aporta:** es una referencia directa de sandbox voxel móvil con el mismo repertorio de movimientos. Confirma que romper con pulsación larga y colocar con un toque puede coexistir con joystick y cámara por deslizamiento. El ajuste de sensibilidad también respalda ofrecer afinación de cámara como posible ajuste posterior.
+
+**Limitación:** la wiki de juego no especifica de forma rigurosa cómo arbitra las colisiones entre un dedo que rompe y otro que mueve la cámara, ni qué combinaciones multitáctiles admite cada modelo de teléfono.
+
+Fuentes:
+- Mini World Wiki, reglas básicas de control: https://wiki.miniworldgame.com/doku.php?id=survival_mode%3Agameplay%3Abasic_control_rules
+- Mini World Wiki, ajustes de control y sensibilidad: https://wiki.miniworldgame.com/game%3Asettings
+
+### 2.5 Terraria para móviles
 
 La tabla de controles de Terraria describe el uso contextual de la pantalla: tocar una vez para interactuar con elementos del mundo y mantener para usar herramientas o armas. Su interfaz es bidimensional y no se puede trasladar directamente a la cámara en primera persona de este prototipo.
 
@@ -83,7 +100,7 @@ La tabla de controles de Terraria describe el uso contextual de la pantalla: toc
 Fuente:
 - Terraria Wiki, controles: https://terraria.wiki.gg/wiki/Key_bindings
 
-### 2.5 Block Craft 3D
+### 2.6 Block Craft 3D
 
 Una reseña independiente describe un joystick digital a la izquierda, cámara a la derecha y salto mediante toque. La misma reseña critica que la vista y el movimiento se sienten imprecisos o demasiado flotantes en determinadas situaciones de construcción.
 
@@ -94,7 +111,7 @@ Una reseña independiente describe un joystick digital a la izquierda, cámara a
 Fuente:
 - Reseña de Block Craft 3D: https://www.download-free-games.com/mobile/block-craft-3d
 
-### 2.6 Qué enseñan los comentarios de jugadores
+### 2.7 Qué enseñan los comentarios de jugadores
 
 Las discusiones de jugadores de Minecraft móvil reflejan una tensión recurrente: los controles de toque directo permiten apuntar y colocar en cualquier punto, pero el mismo espacio puede usarse para girar la cámara y provocar acciones involuntarias. Los controles divididos facilitan ciertas construcciones de precisión, aunque a algunos jugadores les resultan menos naturales.
 
