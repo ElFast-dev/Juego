@@ -61,16 +61,16 @@ Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **De
 
 ### APK DEBUG validada por CI
 
-La ejecución [GitHub Actions 51880762651](https://github.com/ElFast-dev/Juego/actions/runs/51880762651) completó con éxito tanto el job de APK Android como la validación nativa ARM64.
+La ejecución vigente [GitHub Actions 51887459720](https://github.com/ElFast-dev/Juego/actions/runs/51887459720) completó con éxito tanto el job de APK Android como la validación nativa ARM64. Esta build corrige la aparición: el jugador queda inmóvil hasta que un raycast detecta la colisión real del suelo.
 
-- Artefacto: `juego-android-exploration-debug` (ID `17885573814`).
+- Artefacto: `juego-android-exploration-debug` (ID `17888089655`).
 - Archivo: `juego-android-exploration-debug.apk`.
-- Tamaño: **171.141.763 bytes**.
-- SHA-256: `49e19df1f7650eb2af5495e1eedd227f725906582dd8a90ea3657347b4fa0d33`.
+- Tamaño: **171.142.891 bytes**.
+- SHA-256: `76ed1fa18e8d61320659b47e5db2d5da8bc77e6b7d6cbf36d6f8e5b821de87f0`.
 - ABI incluidas: ARM64-v8a y x86_64.
 - Retención del artefacto hasta el **25 de enero de 2027**.
 
-La CI confirmó `VOXEL_EXPLORATION_PROTOTYPE: PASS` en headless y `VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS` en un emulador Android API 36 con páginas de memoria de 16 KB. También verificó las bibliotecas ELF, la alineación del APK, target SDK 36 y las seis bibliotecas nativas sin compresión.
+La CI confirmó `VOXEL_PLAYER_SPAWN_COLLISION: PASS` y `VOXEL_EXPLORATION_PROTOTYPE: PASS` en headless, y `VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS` en un emulador Android API 36 con páginas de memoria de 16 KB. También verificó las bibliotecas ELF, la alineación del APK, target SDK 36 y las seis bibliotecas nativas sin compresión.
 
 El director debe desinstalar la build DEBUG anterior antes de instalar esta nueva, ya que cada ejecución de CI genera una clave de firma temporal distinta. La prueba física de esta nueva APK todavía está pendiente.
 

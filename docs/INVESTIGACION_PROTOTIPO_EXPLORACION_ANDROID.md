@@ -73,3 +73,5 @@ La documentación de Voxel Tools indica que las colisiones se construyen junto c
 6. Fallar la prueba de CI si no aparece una colisión real bajo el jugador.
 
 El log debe contener `VOXEL_PLAYER_SPAWN_COLLISION: PASS`. El smoke test Android también exige este marcador, para no aceptar una build que simplemente arranque pero deje al jugador sin suelo.
+
+La ejecución [GitHub Actions 51887459720](https://github.com/ElFast-dev/Juego/actions/runs/51887459720) completó ambos jobs con `success`. El log registra `VOXEL_PLAYER_SPAWN_COLLISION: PASS` en headless y en la ejecución Android; el emulador de 16 KB concluyó `VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS`. La APK resultante tiene SHA-256 `76ed1fa18e8d61320659b47e5db2d5da8bc77e6b7d6cbf36d6f8e5b821de87f0`.
