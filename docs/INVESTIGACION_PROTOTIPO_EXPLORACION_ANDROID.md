@@ -120,3 +120,39 @@ El director confirmó el 2026-12-25 que la APK DEBUG del artefacto `17890698238`
 ## 13. Cierre de validación física del prototipo
 
 El director confirmó el 2026-12-25 que probó en su teléfono la APK del artefacto `17890698238` y que todo funciona correctamente. Esto incluye la carga del terreno sin mostrar los bloques a medio procesar, el salto táctil y la retirada de los textos de ayuda. El prototipo de exploración queda validado en CI (workflow `51893144729`) y en el dispositivo físico del director. No se han realizado mediciones de FPS, RAM, temperatura o batería.
+
+
+## 14. Investigación: interacción directa con bloques
+
+**Requisitos confirmados por el director**
+- No usar botones separados para romper y colocar.
+- Romper mediante pulsación mantenida sobre un bloque.
+- El objetivo de rotura debe volver a calcularse mientras la pulsación está activa. Si la vista cambia y otro bloque queda bajo el punto de interacción, ese bloque nuevo pasa a ser el objetivo.
+- Colocar el bloque seleccionado en la celda adyacente a la cara tocada.
+- Diferenciar un toque breve para colocar de una pulsación mantenida para romper; no incorporar un selector ni inventario hasta que se apruebe ese sistema.
+
+**Alternativas técnicas comparadas**
+1. `VoxelTool.raycast()` + `VoxelRaycastResult`: recomendado. El rayo voxel usa DDA y devuelve la coordenada del voxel impactado (`position`) y la del voxel inmediatamente anterior al impacto (`previous_position`), que en terreno cúbico es justamente la celda de colocación junto a la cara apuntada. Es más preciso para selección de vóxeles que un rayo de físicas genérico.
+2. Raycast de físicas contra las colisiones del chunk: sirve para localizar una superficie, pero exige convertir el punto/normales de colisión a coordenadas voxel y es más dependiente del estado de las colisiones generadas. No aporta ventaja frente al raycast dedicado de Voxel Tools en este terreno.
+3. Fijar el voxel de inicio al comenzar la pulsación: descartado porque no cumple el requisito del director de cambiar el objetivo cuando la vista se mueve.
+
+**Flujo propuesto para la implementación**
+- Obtener el rayo desde el punto de contacto en pantalla con `Camera3D.project_ray_origin()` y `project_ray_normal()`.
+- Durante una pulsación mantenida, recalcular en cada actualización el rayo y consultar `VoxelTool.raycast()`; al cambiar el voxel objetivo, reiniciar el progreso del bloque anterior y empezar a trabajar sobre el nuevo.
+- Para colocar, usar el `previous_position` del resultado del raycast. Comprobar que la celda destino esté dentro de los límites del terreno, cargada/editable, vacía y no interseque al jugador antes de escribirla.
+- Escribir un solo voxel mediante `VoxelTool.set_voxel()`. La documentación de rendimiento de Voxel Tools indica que una edición aislada de un bloque es un uso adecuado de esta API y programa la actualización de malla/collision del área modificada.
+- Conservar el gesto de arrastre existente para mirar, usando la misma identificación táctil mientras la acción está activa. Godot expone el ID de cada dedo en `InputEventScreenTouch`/`InputEventScreenDrag` y `screen_relative` para el movimiento de cámara sin escalado por resolución.
+- Mantener un rayo actualizado en `_physics_process` para que la selección cambie conforme a la cámara actual; no consultar el espacio de físicas desde el manejador `_input`.
+
+**Pendientes de diseño**
+- Tipo de bloque seleccionado al iniciar la prueba, ya que el proyecto todavía no tiene inventario ni selector de materiales. El terreno actual contiene IDs: 1 césped, 2 tierra, 3 piedra.
+- Duración de rotura, diferencia por material, y representación visual del progreso. No están decididos; se deben tratar como parámetros provisionales o presentarse al director antes de cerrarlos.
+
+**Fuentes oficiales consultadas el 2026-12-25**
+- Voxel Tools `VoxelTool`: https://voxel-tools.readthedocs.io/en/latest/api/VoxelTool/
+- Voxel Tools `VoxelRaycastResult`: https://voxel-tools.readthedocs.io/en/latest/api/VoxelRaycastResult/
+- Voxel Tools `VoxelToolTerrain`: https://voxel-tools.readthedocs.io/en/latest/api/VoxelToolTerrain/
+- Voxel Tools performance/editing voxels efficiently: https://voxel-tools.readthedocs.io/en/latest/performance/
+- Godot 4.8 `Camera3D.project_ray_origin()` / `project_ray_normal()`: https://docs.godotengine.org/en/4.8/classes/class_camera3d.html
+- Godot 4.8 `InputEventScreenTouch`: https://docs.godotengine.org/en/4.8/classes/class_inputeventscreentouch.html
+- Godot `InputEventScreenDrag.screen_relative`: https://docs.godotengine.org/en/stable/classes/class_inputeventscreendrag.html
