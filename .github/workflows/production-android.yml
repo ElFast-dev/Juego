@@ -196,7 +196,8 @@ jobs:
           emulator-boot-timeout: 600
           disable-animations: true
           script: |
-            set -euo pipefail
+            # La acción ejecuta este bloque mediante /bin/sh; mantenerlo POSIX.
+            set -eu
             APK="$GITHUB_WORKSPACE/$PROJECT_PATH/build/juego-android-gradle-debug.apk"
             PAGE_SIZE="$(adb shell getconf PAGE_SIZE 2>/dev/null | tr -d '\r' | tr -d '[:space:]' || true)"
             if [ "$PAGE_SIZE" != "16384" ]; then
@@ -214,16 +215,18 @@ jobs:
             adb install "$APK"
             adb logcat -c
             adb shell monkey -p "$ANDROID_PACKAGE" 1
-            for attempt in $(seq 1 30); do
+            attempt=0
+            while [ "$attempt" -lt 30 ]; do
               LOGS="$(adb logcat -d 2>/dev/null || true)"
-              if grep -Fq "VOXEL_PRODUCTION_BOOTSTRAP: PASS" <<< "$LOGS"; then
+              if printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PRODUCTION_BOOTSTRAP: PASS"; then
                 echo "VOXEL_PRODUCTION_ANDROID_EMULATOR_TEST: PASS"
                 exit 0
               fi
-              if grep -Fq "VOXEL_PRODUCTION_BOOTSTRAP: FAIL" <<< "$LOGS"; then
+              if printf '%s\n' "$LOGS" | grep -Fq "VOXEL_PRODUCTION_BOOTSTRAP: FAIL"; then
                 printf '%s\n' "$LOGS"
                 exit 1
               fi
+              attempt=$((attempt + 1))
               sleep 2
             done
             adb logcat -d
