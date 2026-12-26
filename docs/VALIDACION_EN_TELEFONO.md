@@ -5,7 +5,7 @@
 
 ## APK que debe utilizarse
 
-Usa el archivo `voxel-android-gradle-debug.apk` adjunto en este chat. La compilación más reciente disponible al actualizar este documento procede del workflow [51869723289](https://github.com/ElFast-dev/Juego/actions/runs/51869723289) y está en el artefacto GitHub Actions `voxel-android-test-apk` (ID `17881182669`, disponible hasta el 25 de enero de 2027).
+Usa el archivo `voxel-android-gradle-debug.apk` adjunto en este chat. La compilación vigente procede del workflow [51870598047](https://github.com/ElFast-dev/Juego/actions/runs/51870598047) y está en el artefacto GitHub Actions `voxel-android-test-apk` (ID `17881194864`, disponible hasta el 25 de enero de 2027).
 
 Incluye:
 - ABI `arm64-v8a` para teléfonos Android ARM64.
@@ -18,19 +18,19 @@ No utilices el APK precompilado histórico: esa variante produjo SIGBUS en el em
 
 ## Verificar la descarga
 
-Tamaño del APK: **171.130.378 bytes**.
+Tamaño del APK: **171.130.374 bytes**.
 
 SHA-256 esperado:
 
-`126a5ed9e8f2220e4135a30b6fb5b4cb435dcc14201f56c15b7cbc31a928f7b9`
+`b0195f1ff2ad66b7050e2113a45df99382cebc47d413e41db8188ce8cc4d9b64`
 
-En una computadora con SHA-256 disponible, ejecuta:
+El archivo `.sha256` incluido en el ZIP está preparado para verificarse al lado del APK con:
 
 ```sh
-sha256sum voxel-android-gradle-debug.apk
+sha256sum -c voxel-android-gradle-debug.apk.sha256
 ```
 
-La salida debe coincidir exactamente con el hash anterior. El archivo `.sha256` que acompaña al APK adjunto en este chat ya está corregido para poder utilizar también `sha256sum -c`.
+Esta verificación ya se ejecutó después de extraer el artefacto y devolvió `OK`.
 
 ## Instalar en Android
 
