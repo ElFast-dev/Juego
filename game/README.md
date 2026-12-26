@@ -1,6 +1,6 @@
 # Proyecto de producción
 
-**Estado:** [EN DESARROLLO] — prototipo de exploración validado físicamente; interacción directa de bloques implementada y validada en CI, pendiente de prueba táctil física. El desarrollo del juego de gestión aún no ha comenzado.
+**Estado:** [EN DESARROLLO] — prototipo de exploración validado físicamente; correcciones de interacción directa validadas en CI/emulador, pendiente de confirmación en teléfono físico. El desarrollo del juego de gestión aún no ha comenzado.
 
 El proyecto principal está en este directorio y permanece separado de `prototypes/voxel_android/`, la prueba técnica histórica.
 
@@ -26,7 +26,7 @@ El proyecto principal está en este directorio y permanece separado de `prototyp
 
 ## Interacción voxel en validación física
 
-La interacción directa está en corrección tras la prueba física: tocar de forma deliberada durante un máximo de 0,18 s coloca césped (ID 1) en la celda contigua a la cara tocada; mantener 0,7 s rompe el bloque bajo el punto de contacto. Soltar entre ambos umbrales cancela, no coloca. La selección se actualiza al mover la vista. El alcance máximo aprobado es de 8 bloques desde el jugador. Se bloquea la colocación al moverse o saltar; el joystick reserva la región inferior izquierda. Si se suelta el segundo dedo que controlaba la cámara, el dedo de interacción recupera el control de vista. La rotura añade una cobertura visual temporal mientras Voxel Tools remalla los chunks vecinos y protege el bloque de apoyo del jugador. La validación física de estas correcciones queda pendiente.
+La interacción directa mantiene el diseño aprobado: toque breve coloca césped (ID 1), pulsación mantenida rompe el bloque bajo el punto de contacto y el objetivo se actualiza al mover la vista. Las cinco correcciones reportadas pasaron CI y emulador: la colocación queda bloqueada al caminar/saltar; el intervalo 0,18–0,7 s cancela sin colocar; el alcance es de 8 bloques; el dedo restante recupera la cámara al liberar el segundo; y la cobertura visual temporal reduce el hueco del remallado mientras se protege el bloque de apoyo. La validación física de estas correcciones queda pendiente.
 
 No se incluyen inventario, recogida de bloques ni guardado persistente; tampoco colonos, edificios, economía, recursos, agua, progresión ni objetivos. El alcance de 8 bloques está aprobado; el umbral de toque de 0,18 s y la rotura de 0,7 s siguen siendo parámetros técnicos de prueba.
 
@@ -63,6 +63,17 @@ La CI comprueba el arranque headless, los gestos que evitan colocación accident
 Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **Desinstala la build DEBUG anterior antes de instalar una nueva**, ya que se reutiliza el identificador provisional `org.elfast.juego.dev` y Android no admite actualizar entre claves diferentes. Esta operación elimina los datos de esa instalación.
 
 
-### Próxima APK DEBUG — corrección de interacción
+### APK DEBUG vigente — correcciones de interacción
 
-La APK anterior de interacción voxel (artefacto 17892973062) es una build histórica. Esta tarea está generando una nueva versión con el alcance de 8 bloques, protección contra colocaciones accidentales, recuperación de cámara y mitigación de huecos de remallado. No utilices la APK anterior para validar los cinco arreglos.
+La ejecución [GitHub Actions 51904717583](https://github.com/ElFast-dev/Juego/actions/runs/51904717583) completó ambos jobs con \`success\`.
+
+- Artefacto: \`juego-android-exploration-debug\` (ID \`17895685569\`).
+- Archivo: \`juego-android-exploration-debug.apk\`.
+- Tamaño: **171.160.183 bytes**.
+- SHA-256: \`80376b879fd768e9a64be5f9116eaac6bed154e97982d2634460bfb3877c6be1\`.
+- ABI ARM64-v8a y x86_64; target SDK 36; seis bibliotecas nativas sin compresión y ELF compatibles con 16 KB.
+- Retención hasta el **25 de enero de 2027**.
+
+CI headless y el emulador Android API 36 x86_64 de 16 KB confirmaron los marcadores de gestos, cancelación, cobertura visual, protección del bloque de apoyo, interacción y remeshing. El checksum interno de la APK se verificó con \`sha256sum -c\`; el ZIP y la APK pasaron \`unzip -t\`.
+
+**Pendiente:** prueba física en el teléfono de las cinco correcciones. Desinstala la APK DEBUG anterior antes de instalar esta nueva, porque cada ejecución de CI usa una clave de firma temporal distinta.

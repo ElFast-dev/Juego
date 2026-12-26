@@ -1,8 +1,8 @@
 # GDD — Documento de diseño del videojuego
 
-> **Estado del proyecto:** preproducción; prototipo de exploración Android terminado; interacción directa de bloques implementada y en validación física; desarrollo del juego de gestión aún no iniciado.  
+> **Estado del proyecto:** preproducción; prototipo de exploración Android terminado; correcciones de interacción directa validadas automáticamente y pendientes de confirmación física; desarrollo del juego de gestión aún no iniciado.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 3.4  
+> **Versión del documento:** 3.5  
 > **Última actualización:** 2026-12-26  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -275,6 +275,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [TERMINADO] | El director confirmó que la APK con carga sincronizada, salto táctil y HUD sin rótulos funciona correctamente en su teléfono Android físico. | Confirmación del director tras probar el artefacto 17890698238 (workflow 51893144729). |
 | 2026-12-26 | [APROBADO] | Aumentar a 8 bloques la distancia máxima común para romper y colocar. | Solicitud expresa del director tras probar la interacción voxel. |
 | 2026-12-26 | [EN DESARROLLO] | Corrección de cinco incidencias: colocación accidental al moverse/saltar; colocar al cancelar una rotura rápida; huecos visuales al remallar; cámara que no recuperaba el dedo de interacción; alcance aumentado a 8 bloques. | Reporte del director y correcciones técnicas de esta tarea. |
+| 2026-12-26 | [TERMINADO] | Correcciones validadas automáticamente en headless y emulador Android 16 KB: prevención de colocación accidental, cancelación intermedia, alcance de 8 bloques, recuperación de cámara, cobertura temporal y protección del apoyo. | GitHub Actions 51904717583; artifact `17895685569`; APK SHA-256 `80376b879fd768e9a64be5f9116eaac6bed154e97982d2634460bfb3877c6be1`. Prueba física pendiente. |
 
 
 ## 25. Prototipo de exploración en primera persona para Android
@@ -589,7 +590,7 @@ Documentación: [game/README.md](game/README.md).
 - No se añaden botones separados para romper o colocar bloques.
 - La distancia máxima común para romper y colocar es de **8 bloques desde el jugador**.
 
-**[EN DESARROLLO] Correcciones solicitadas el 2026-12-26**
+**[TERMINADO] Correcciones implementadas y validadas automáticamente; prueba física pendiente**
 - Evitar colocación accidental al caminar o saltar: la colocación requiere que el jugador esté en el suelo, quieto, sin joystick, salto ni movimiento de teclado durante la interacción.
 - Separar toque de cancelación de rotura: hasta 0,18 s se reconoce un toque deliberado para colocar; entre 0,18 y 0,7 s no se realiza ninguna acción; a partir de 0,7 s sobre el mismo voxel se rompe.
 - El joystick reserva toda la zona inferior izquierda usada para movimiento, no solo el círculo dibujado, para que esos contactos no inicien una edición de bloques.
@@ -612,5 +613,13 @@ Documentación: [game/README.md](game/README.md).
 - Raycast con alcance de 8 bloques, identificación de cara adyacente, rotura, colocación y remeshing.
 - Prueba de cobertura visual temporal y protección del bloque de apoyo.
 - Marcadores CI: \`VOXEL_INPUT_GESTURE_REGRESSIONS: PASS\`, \`VOXEL_BREAK_VISUAL_COVER: PASS\` y \`VOXEL_PLAYER_SUPPORT_PROTECTION: PASS\`, además de los marcadores de interacción y remeshing.
+
+**Resultado de CI y APK (2026-12-26)**
+- GitHub Actions [51904717583](https://github.com/ElFast-dev/Juego/actions/runs/51904717583): ambos trabajos terminaron con \`success\`, incluyendo el runner ARM64 y el emulador Android API 36 x86_64 de 16 KB.
+- Los logs Android confirmaron \`VOXEL_INPUT_GESTURE_REGRESSIONS: PASS\`, \`VOXEL_BREAK_VISUAL_COVER: PASS\`, \`VOXEL_PLAYER_SUPPORT_PROTECTION: PASS\`, \`VOXEL_BLOCK_INTERACTION: PASS\` y \`VOXEL_EDITED_TERRAIN_MESHES: PASS\`. El smoke test terminó con \`VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS\`.
+- Diagnóstico de rotura: la piedra (ID 3) estaba editable y fuera del volumen protegido; la rotura devolvió \`true\`, el voxel pasó a aire ID 0 y se creó una cobertura visual temporal.
+- Diagnóstico del apoyo: al colocar el jugador sobre la muestra, \`overlaps_player=true\`; la rotura fue rechazada y el bloque mantuvo ID 1 (césped).
+- APK DEBUG: artefacto \`juego-android-exploration-debug\`, ID \`17895685569\`, tamaño **171.160.183 bytes**, ABI ARM64-v8a y x86_64, target SDK 36, bibliotecas nativas sin compresión y ELF compatible con 16 KB. SHA-256: \`80376b879fd768e9a64be5f9116eaac6bed154e97982d2634460bfb3877c6be1\`. El ZIP y la APK pasaron \`unzip -t\`; el checksum interno devolvió \`OK\`. Retención hasta el **25 de enero de 2027**.
+- **Prueba física pendiente:** confirmar que no se colocan bloques al moverse/saltar, que el intervalo de cancelación no coloca, que el remallado ya no enseña el vacío, que el alcance funciona a 8 bloques y que la cámara vuelve al dedo restante.
 
 **Fuera de alcance:** inventario, selector de materiales, costes, recogida de bloques, guardado persistente y otras herramientas de edición.

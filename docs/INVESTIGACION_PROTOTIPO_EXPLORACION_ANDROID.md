@@ -190,7 +190,7 @@ Para reducir operaciones accidentales:
 - Un toque de menos de 0,7 segundos, sin desplazar el dedo más de 18 píxeles, se interpreta como colocación.
 - Una pulsación mantenida de 0,7 segundos sobre el mismo voxel lo rompe.
 - Cada cambio de \`VoxelRaycastResult.position\` reinicia el tiempo de rotura para el objetivo nuevo.
-- Ambas operaciones usan un alcance provisional de 6 unidades desde el jugador; se resta la separación cuerpo-cámara del máximo permitido por el raycast.
+- Ambas operaciones usan un alcance aprobado de 8 unidades desde el jugador; se resta la separación cuerpo-cámara del máximo permitido por el raycast.
 - Antes de escribir se valida el límite del mundo, estado editable/cargado, ocupación de destino e intersección con el jugador.
 
 El director eligió césped (ID 1) como material inicial. No se añadieron selector ni inventario.
@@ -273,3 +273,28 @@ Godot asigna un índice independiente a cada dedo en \`InputEventScreenTouch\`. 
 - Godot 4.8 \`RenderingServer.frame_post_draw\`: https://docs.godotengine.org/en/4.8/classes/class_renderingserver.html
 - Voxel Tools \`VoxelTool\`: https://voxel-tools.readthedocs.io/en/latest/api/VoxelTool/
 - Voxel Tools, issue #57 del mantenedor sobre huecos transitorios de remallado asíncrono y uso de una malla temporal: https://github.com/Zylann/godot_voxel/issues/57
+
+
+## 19. Resultado de validación de las correcciones (2026-12-26)
+
+La ejecución [GitHub Actions 51904717583](https://github.com/ElFast-dev/Juego/actions/runs/51904717583), commit \`471ef5ed\`, completó ambos jobs con \`success\`: validación estática en runner ARM64 y exportación/instalación en emulador Android API 36 x86_64 de 16 KB.
+
+**Resultados headless y Android**
+- \`VOXEL_INPUT_GESTURE_REGRESSIONS: PASS\`: toque corto, intervalo intermedio cancelado, movimiento/salto bloquean colocación y el dedo de interacción recupera la cámara al soltar el segundo.
+- \`VOXEL_BREAK_VISUAL_COVER: PASS\`: la rotura convierte el voxel a aire y crea la cobertura visual temporal durante dos frames renderizados.
+- \`VOXEL_PLAYER_SUPPORT_PROTECTION: PASS\`: con el jugador posicionado sobre el voxel de apoyo, la protección detecta la intersección y evita romper el césped (ID 1).
+- \`VOXEL_BLOCK_INTERACTION: PASS\` y \`VOXEL_EDITED_TERRAIN_MESHES: PASS\`.
+- Emulador: \`PAGE_SIZE=16384\`, instalación/arranque y \`VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS\`.
+
+**Diagnóstico reproducible de Android**
+La muestra de piedra (ID 3) estaba editable y fuera del área protegida; la función de rotura devolvió \`true\`, el ID inmediato y posterior fue 0 (aire) y el recuento de coberturas temporales pasó de 0 a 1. Para la muestra de apoyo, \`overlaps_player=true\`, la rotura devolvió \`false\` y el bloque conservó ID 1.
+
+**APK DEBUG**
+- Artefacto: \`juego-android-exploration-debug\`, ID \`17895685569\`.
+- Archivo: \`juego-android-exploration-debug.apk\`, **171.160.183 bytes**.
+- SHA-256: \`80376b879fd768e9a64be5f9116eaac6bed154e97982d2634460bfb3877c6be1\`.
+- ABI ARM64-v8a y x86_64; target SDK 36; seis bibliotecas nativas sin compresión y ELF compatibles con 16 KB.
+- ZIP y APK pasaron la prueba de integridad; \`sha256sum -c\` devolvió \`OK\`.
+- Retención hasta el 25 de enero de 2027.
+
+**Validación física pendiente:** la cobertura de dos frames mitiga el remallado de una edición individual, pero el director debe confirmar visualmente en su dispositivo que el hueco desaparece, además de probar los gestos, alcance y recuperación de cámara.
