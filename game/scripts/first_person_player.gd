@@ -261,12 +261,12 @@ func _raycast_voxel_at_screen_position(screen_position: Vector2) -> Object:
 		return null
 	var ray_origin := _camera.project_ray_origin(screen_position)
 	var ray_direction := _camera.project_ray_normal(screen_position)
-	return _voxel_tool.call(
-		"raycast",
-		ray_origin,
-		ray_direction,
-		MAX_BLOCK_INTERACTION_DISTANCE
-	)
+	# El límite se mide desde el cuerpo del jugador, no desde el ojo de la cámara.
+	var camera_offset := global_position.distance_to(ray_origin)
+	var remaining_distance := MAX_BLOCK_INTERACTION_DISTANCE - camera_offset
+	if remaining_distance <= 0.0:
+		return null
+	return _voxel_tool.call("raycast", ray_origin, ray_direction, remaining_distance)
 
 
 func _update_block_interaction(delta: float) -> void:

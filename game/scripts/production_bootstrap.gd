@@ -70,6 +70,7 @@ func _initialize_prototype() -> void:
 	player.velocity = Vector3.ZERO
 	player.set_physics_process(false)
 	add_child(player)
+	player.call("set_voxel_terrain", terrain)
 
 	# try_set_block_data solo acepta bloques dentro del área de un VoxelViewer activo.
 	for attempt in range(3):
@@ -264,6 +265,12 @@ func _validate_terrain(terrain: Node3D, builder: Object, player: CharacterBody3D
 		)
 		return
 
+	if not _run_block_interaction_smoke_test(terrain, player, surface):
+		return
+	if not await _wait_for_initial_meshes(terrain):
+		return
+	print("VOXEL_EDITED_TERRAIN_MESHES: PASS")
+
 	# is_area_meshed() confirma el procesado de malla, pero el spawn requiere
 	# comprobar por separado que la colisión real esté registrada en el mundo físico.
 	var spawn_collision: Dictionary = {}
@@ -312,3 +319,87 @@ func _validate_terrain(terrain: Node3D, builder: Object, player: CharacterBody3D
 func _fail(reason: String) -> void:
 	push_error("VOXEL_EXPLORATION_PROTOTYPE: FAIL — " + reason)
 	get_tree().quit(1)
+
+
+func _wait_for_initial_meshes(terrain: Node3D) -> bool:
+	var initial_area: AABB = terrain.get("bounds")
+	for attempt in range(INITIAL_MESH_TIMEOUT_ATTEMPTS):
+		if bool(terrain.call("is_area_meshed", initial_area)):
+			return true
+		await get_tree().create_timer(INITIAL_MESH_POLL_INTERVAL).timeout
+
+	var statistics: Dictionary = terrain.call("get_statistics")
+	_fail(
+		"El volumen inicial no terminó de procesar sus mallas. Estadísticas: "
+		+ str(statistics)
+	)
+	return false
+
+
+func _run_block_interaction_smoke_test(
+	terrain: Node3D, player: CharacterBody3D, surface: int
+) -> bool:
+	var tool: Object = terrain.call("get_voxel_tool")
+	if tool == null:
+		_fail("No se pudo obtener VoxelTool para probar edición.")
+		return false
+
+	if int(player.call("get_selected_block_id")) != 1:
+		_fail("El bloque inicial seleccionado no es césped (ID 1).")
+		return false
+
+	var max_distance := float(player.call("get_max_block_interaction_distance"))
+	var break_hold := float(player.call("get_block_break_hold_seconds"))
+	if max_distance <= 0.0 or max_distance > 6.0 or break_hold <= 0.0:
+		_fail("Los parámetros provisionales de interacción no son válidos.")
+		return false
+
+	# El rayo identifica el voxel impactado y la celda del lado de entrada.
+	var ray_origin := Vector3(1.5, float(surface) + 3.5, 1.5)
+	var hit: Object = tool.call("raycast", ray_origin, Vector3.DOWN, max_distance)
+	if hit == null:
+		_fail("VoxelTool.raycast no encontró el bloque de césped de prueba.")
+		return false
+	var hit_position: Vector3i = hit.get("position")
+	var placement_position: Vector3i = hit.get("previous_position")
+	if hit_position != Vector3i(1, surface, 1):
+		_fail("El raycast identificó un voxel inesperado: " + str(hit_position))
+		return false
+	if placement_position != Vector3i(1, surface + 1, 1):
+		_fail("La cara tocada no produjo la celda contigua esperada: " + str(placement_position))
+		return false
+
+	var short_ray_hit: Object = tool.call("raycast", ray_origin, Vector3.DOWN, 1.0)
+	if short_ray_hit != null:
+		_fail("El raycast alcanzó un bloque más allá del máximo de 1 unidad.")
+		return false
+
+	# Romper una muestra de piedra y restaurarla para no alterar el terreno inicial.
+	var break_position := Vector3i(1, surface - 5, 1)
+	var original_break_id := int(tool.call("get_voxel", break_position))
+	if original_break_id != 3:
+		_fail("La muestra seleccionada para rotura no es piedra.")
+		return false
+	var broke := bool(player.call("try_break_voxel_at", break_position))
+	var break_result := int(tool.call("get_voxel", break_position))
+	tool.call("set_voxel", break_position, original_break_id)
+	if not broke or break_result != 0:
+		_fail("La prueba de rotura no convirtió el bloque en aire.")
+		return false
+
+	# Colocar césped en una celda vacía dentro de un chunk cargado y retirarlo al terminar.
+	var place_position := Vector3i(12, 15, 12)
+	if int(tool.call("get_voxel", place_position)) != 0:
+		_fail("La celda de prueba para colocar no está vacía.")
+		return false
+	var placed := bool(player.call("try_place_voxel_at", place_position))
+	var placed_id := int(tool.call("get_voxel", place_position))
+	if placed:
+		tool.call("set_voxel", place_position, 0)
+	if not placed or placed_id != 1:
+		_fail("La prueba de colocación no creó césped (ID 1).")
+		return false
+
+	print("VOXEL_BLOCK_INTERACTION: PASS")
+	print("Raycast voxel, alcance, cara adyacente, rotura y colocación de césped verificados.")
+	return true
