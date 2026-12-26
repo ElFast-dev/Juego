@@ -190,7 +190,34 @@ Para reducir operaciones accidentales:
 - Un toque de menos de 0,7 segundos, sin desplazar el dedo más de 18 píxeles, se interpreta como colocación.
 - Una pulsación mantenida de 0,7 segundos sobre el mismo voxel lo rompe.
 - Cada cambio de \`VoxelRaycastResult.position\` reinicia el tiempo de rotura para el objetivo nuevo.
-- Ambas operaciones usan un alcance provisional de 6 unidades desde la cámara.
+- Ambas operaciones usan un alcance provisional de 6 unidades desde el jugador; se resta la separación cuerpo-cámara del máximo permitido por el raycast.
 - Antes de escribir se valida el límite del mundo, estado editable/cargado, ocupación de destino e intersección con el jugador.
 
 El director eligió césped (ID 1) como material inicial. No se añadieron selector ni inventario.
+
+
+## 17. Validación automatizada de la interacción directa y APK
+
+La ejecución [GitHub Actions 51899076529](https://github.com/ElFast-dev/Juego/actions/runs/51899076529), commit \`227cf32\`, completó ambos jobs con \`success\`: Gradle/emulador Android y validación estática desde runner ARM64.
+
+**Pruebas headless**
+- \`VOXEL_MOBILE_CONTROLS: PASS\`: regiones del joystick, salto y zona táctil libre.
+- \`VOXEL_BLOCK_INTERACTION: PASS\`: raycast al bloque conocido, \`position\` y \`previous_position\`, alcance, rotura de una muestra y colocación de césped ID 1.
+- \`VOXEL_EDITED_TERRAIN_MESHES: PASS\`: el terreno terminó de regenerar las mallas después de las ediciones de prueba.
+- \`VOXEL_PLAYER_SPAWN_COLLISION: PASS\` y \`VOXEL_EXPLORATION_PROTOTYPE: PASS\`.
+
+El test de edición restaura la muestra de piedra que rompe y elimina el césped temporal que coloca; no deja cambios persistentes en el mundo de prueba.
+
+**Prueba Android**
+El emulador API 36 x86_64 confirmó \`PAGE_SIZE=16384\`, instaló y abrió la APK, y el smoke test terminó con \`VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS\`.
+
+**APK DEBUG**
+- Artefacto: \`juego-android-exploration-debug\`, ID \`17892973062\`.
+- Archivo: \`juego-android-exploration-debug.apk\`.
+- Tamaño: 171.153.775 bytes.
+- SHA-256: \`d280e1f86091171941df6e873090e64d8fd234f6606abf074bf3bf384becba4e\`.
+- ABI ARM64-v8a y x86_64; target SDK 36; seis bibliotecas nativas sin compresión y ELF compatibles con 16 KB.
+- ZIP y APK pasaron la prueba de integridad; \`sha256sum -c\` devolvió \`OK\`.
+- Retención del artefacto hasta el 25 de enero de 2027.
+
+**Validación física pendiente:** el director debe probar en su teléfono la precisión del punto de contacto, el cambio de objetivo al mover la vista, la colocación, la rotura, el alcance y el umbral de 0,7 segundos.

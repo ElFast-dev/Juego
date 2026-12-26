@@ -1,8 +1,8 @@
 # GDD — Documento de diseño del videojuego
 
-> **Estado del proyecto:** preproducción; prototipo técnico de exploración Android terminado; desarrollo del juego de gestión aún no iniciado.  
+> **Estado del proyecto:** preproducción; prototipo de exploración Android terminado; interacción directa de bloques implementada y en validación física; desarrollo del juego de gestión aún no iniciado.  
 > **Nombre del juego:** sin definir.  
-> **Versión del documento:** 3.2  
+> **Versión del documento:** 3.3  
 > **Última actualización:** 2026-12-25  
 > **Director del proyecto:** usuario.  
 > **Responsable de investigación, desarrollo y verificación:** agente.
@@ -117,7 +117,7 @@ No se ha aprobado ningún algoritmo, dimensión, cantidad de biomas ni estructur
 - **[APROBADO]** La rotura y la colocación tienen una distancia máxima desde el jugador. El valor exacto de esa distancia está pendiente de definición.
 - **[APROBADO]** El objetivo de rotura se actualiza continuamente mientras la pulsación sigue activa. Si cambia la vista y otro bloque queda bajo el punto tocado, ese nuevo bloque pasa a ser el objetivo; no se conserva el bloque inicial.
 - **[APROBADO]** No habrá botones táctiles separados para romper y colocar bloques. Se aprovecha el punto de contacto de la pantalla como cursor de interacción.
-- **[EN DESARROLLO]** Para la primera prueba se usa un alcance configurable provisional de 6 unidades desde el origen del rayo de cámara y un umbral provisional de 0,7 segundos para romper. Ambos valores son técnicos y deberán revisarse en el teléfono; no fijan el diseño definitivo.
+- **[EN DESARROLLO]** Para la primera prueba se usa un alcance configurable provisional de 6 unidades desde el jugador (el rayo descuenta la separación cuerpo-cámara) y un umbral provisional de 0,7 segundos para romper. Ambos valores son técnicos y deberán revisarse en el teléfono; no fijan el diseño definitivo.
 - **[IDEA]** Selección del material que se colocará, interfaz de inventario y reglas de disponibilidad de bloques; todavía no definidas.
 - **[PROPUESTA]** Crear desniveles, canales, zanjas, túneles, terrazas y explanaciones.
 - **[IDEA]** Sistemas de estabilidad, derrumbes o límites geológicos.
@@ -270,7 +270,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [TERMINADO] | El director probó la APK con carga sincronizada, salto y HUD limpio en su teléfono Android y confirmó que todo funciona correctamente. Queda cerrado el prototipo de exploración aprobado. | Confirmación directa del director sobre el artefacto 17890698238 del workflow 51893144729. |
 | 2026-12-25 | [APROBADO] | Interacción directa con bloques sin botones separados: mantener la pulsación rompe el bloque que esté bajo el dedo/mira y el objetivo se actualiza al mover la vista; tocar una cara coloca el bloque seleccionado en la celda contigua de esa cara. | Especificación directa del director en el chat. |
 | 2026-12-25 | [APROBADO] | Césped como bloque inicial de colocación. La selección del bloque se realiza en la coordenada exacta del toque en cualquier zona disponible de la pantalla; romper y colocar quedan limitados por una distancia máxima desde el jugador. | Especificación directa del director en el chat. La distancia numérica queda pendiente. |
-| 2026-12-25 | [EN DESARROLLO] | Interacción táctil voxel implementada como prueba: toque breve coloca césped en la cara tocada; mantener pulsado rompe el voxel bajo el rayo recalculado continuamente. El alcance de 6 unidades y umbral de 0,7 s son provisionales. | Commit de implementación en preparación; CI verificará raycast, distancia, rotura, colocación y remeshing. |
+| 2026-12-25 | [EN DESARROLLO] | Interacción táctil voxel implementada y validada automáticamente: toque breve coloca césped en la cara tocada; mantener pulsado rompe el voxel bajo el rayo recalculado continuamente. Alcance 6 unidades desde el jugador y umbral 0,7 s provisionales. Prueba táctil física pendiente. | Commit `227cf32`; GitHub Actions 51899076529; artifact 17892973062; APK SHA-256 `d280e1f86091171941df6e873090e64d8fd234f6606abf074bf3bf384becba4e`. |
 | 2026-12-25 | [TERMINADO] | Mallas iniciales completas antes de mostrar el terreno; botón de salto táctil y barra espaciadora; textos de ayuda eliminados. CI headless y emulador Android 16 KB pasan. | GitHub Actions 51893144729; artifact 17890698238; APK SHA-256 `7b0f3f45206e71e2730f1624f6c8fac3f44133d171925c958850ed2cdbce4d3c`; commit `ca8540e`. |
 | 2026-12-25 | [TERMINADO] | El director confirmó que la APK con carga sincronizada, salto táctil y HUD sin rótulos funciona correctamente en su teléfono Android físico. | Confirmación del director tras probar el artefacto 17890698238 (workflow 51893144729). |
 
@@ -587,9 +587,19 @@ Documentación: [game/README.md](game/README.md).
 - No se añaden botones separados para romper o colocar bloques.
 - La misma distancia máxima se aplica a ambas operaciones.
 
+**[EN DESARROLLO] Implementación y validación automatizada**
+- `Camera3D.project_ray_origin()` y `project_ray_normal()` crean el rayo desde el contacto real. El objetivo se recalcula durante la pulsación; cambiar de voxel reinicia el progreso.
+- Toque corto: colocar césped ID 1 en `VoxelRaycastResult.previous_position`. Pulsación mantenida: romper `VoxelRaycastResult.position` tras 0,7 s sobre el mismo voxel.
+- El alcance provisional de 6 unidades se mide desde el jugador. El cálculo resta la separación cuerpo-cámara al máximo de `VoxelTool.raycast()`, para que el alcance total no supere el límite.
+- Antes de editar se comprueba `VoxelTerrain.bounds`, `is_area_editable()`, que la celda destino esté vacía y que la colocación no interseque la cápsula del jugador.
+- No se añadieron botones de romper o colocar. El joystick y el botón de salto conservan sus regiones táctiles.
+- GitHub Actions [51899076529](https://github.com/ElFast-dev/Juego/actions/runs/51899076529) completó ambos jobs con `success`. Los marcadores headless `VOXEL_BLOCK_INTERACTION: PASS` y `VOXEL_EDITED_TERRAIN_MESHES: PASS` verificaron raycast, cara contigua, alcance, rotura, colocación y remeshing. El emulador Android API 36 x86_64 con páginas de 16 KB terminó con `VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS`.
+- APK DEBUG: artefacto `juego-android-exploration-debug`, ID `17892973062`. Tamaño **171.153.775 bytes**, ABI ARM64-v8a y x86_64, SDK 36, seis bibliotecas nativas sin compresión y ELF compatible con 16 KB. SHA-256: `d280e1f86091171941df6e873090e64d8fd234f6606abf074bf3bf384becba4e`. El ZIP y el APK pasaron `unzip -t`; `sha256sum -c` devolvió `OK`.
+- **Prueba física pendiente:** el director debe confirmar en su teléfono la colocación por toque corto, la rotura por pulsación mantenida y el cambio de objetivo al mover la vista. También debe evaluar si el alcance de 6 unidades y el umbral de 0,7 s son cómodos.
+
 **[EN DESARROLLO] Parámetros iniciales de la prueba**
 - Material seleccionado: césped, ID 1.
-- Alcance configurable: 6 unidades desde el origen del rayo de cámara. Es un valor técnico inicial, pendiente de ajuste con la prueba física.
+- Alcance configurable: 6 unidades desde el jugador; el cálculo del rayo descuenta la separación entre el cuerpo y la cámara para respetar ese máximo. Es un valor técnico inicial, pendiente de ajuste con la prueba física.
 - Umbral de pulsación mantenida: 0,7 segundos sobre el mismo voxel. Cambiar de objetivo reinicia el progreso.
 - Si el dedo se desplaza más de 18 píxeles antes de soltar, no se interpreta como colocación; se considera un gesto de arrastre/cámara.
 - Se rechaza editar fuera de \`VoxelTerrain.bounds\`, en regiones no cargadas/editables, colocar sobre un voxel ocupado o crear un bloque que interseque al jugador.

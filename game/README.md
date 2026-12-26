@@ -1,6 +1,6 @@
 # Proyecto de producción
 
-**Estado:** [TERMINADO] — prototipo técnico de exploración Android validado en CI y teléfono físico. El desarrollo del juego de gestión aún no ha comenzado.
+**Estado:** [EN DESARROLLO] — prototipo de exploración validado físicamente; interacción directa de bloques implementada y validada en CI, pendiente de prueba táctil física. El desarrollo del juego de gestión aún no ha comenzado.
 
 El proyecto principal está en este directorio y permanece separado de `prototypes/voxel_android/`, la prueba técnica histórica.
 
@@ -13,18 +13,22 @@ El proyecto principal está en este directorio y permanece separado de `prototyp
 - Arquitecturas ARM64-v8a y x86_64 para pruebas.
 - Renderizador Mobile como configuración provisional del prototipo, no decisión definitiva del producto.
 
-## Alcance implementado y validado
+## Alcance de exploración implementado y validado
 
 - Terreno voxel procedural de bloques con capas de césped, tierra y piedra.
 - `VoxelMesherBlocky` y biblioteca de modelos con cuatro IDs (aire + tres materiales).
 - `VoxelTerrain` y `VoxelViewer` unido a la cámara del jugador; generación y colisiones cercanas.
 - Jugador `CharacterBody3D`, cámara en primera persona y cápsula de colisión.
 - Aparición protegida: el terreno permanece oculto mientras Voxel Tools procesa las mallas del volumen inicial completo (48×32×48); el jugador no recibe entrada ni gravedad hasta que un raycast confirma una colisión real bajo la cápsula.
-- Android: joystick virtual inferior izquierdo, botón circular de salto en la parte inferior derecha e interacción directa en cualquier otra zona libre de controles. Un toque corto coloca césped y mantener la pulsación rompe el voxel bajo ese punto; la vista puede moverse con arrastre y el objetivo de rotura se actualiza.
+- Android: joystick virtual inferior izquierdo, botón circular de salto en la parte inferior derecha y arrastre de cámara. El HUD no contiene botones separados para romper o colocar.
 - Escritorio para depuración: WASD para moverse, barra espaciadora para saltar y ratón para mirar.
 - Fondo de color, iluminación direccional y materiales sencillos sin texturas externas.
 
-El prototipo de interacción voxel añade rotura y colocación directa de bloques como prueba técnica; aún no incluye colonos, edificios, economía, recursos, agua, inventario, guardado, progresión ni objetivos. Los parámetros de ruido, altura, velocidad, sensibilidad y distancia son provisionales.
+## Interacción voxel en validación física
+
+La interacción directa está implementada y ha pasado CI: un toque corto coloca césped (ID 1) en la celda contigua a la cara tocada; mantener la pulsación 0,7 segundos rompe el bloque bajo el punto de contacto. El rayo se recalcula mientras se mantiene, por lo que al mover la vista cambia el objetivo. No hay botones separados para romper/colocar. El alcance máximo provisional es de 6 unidades desde el jugador; el cálculo descuenta la separación entre cuerpo y cámara. La prueba táctil física de esta nueva build queda pendiente.
+
+No se incluyen inventario, recogida de bloques ni guardado persistente; tampoco colonos, edificios, economía, recursos, agua, progresión ni objetivos. Los parámetros técnicos de rotura y alcance siguen siendo provisionales.
 
 ## Investigación técnica
 
@@ -59,22 +63,17 @@ La CI comprueba el arranque headless, la zona táctil del salto, la entrada por 
 Las APK DEBUG se firman con una clave temporal distinta en cada ejecución. **Desinstala la build DEBUG anterior antes de instalar una nueva**, ya que se reutiliza el identificador provisional `org.elfast.juego.dev` y Android no admite actualizar entre claves diferentes. Esta operación elimina los datos de esa instalación.
 
 
-### APK DEBUG vigente (validada por CI)
+### APK DEBUG vigente — interacción voxel
 
-La ejecución [GitHub Actions 51893144729](https://github.com/ElFast-dev/Juego/actions/runs/51893144729) completó con éxito los dos jobs: validación de APK Android y verificación nativa ARM64.
+La ejecución [GitHub Actions 51899076529](https://github.com/ElFast-dev/Juego/actions/runs/51899076529) completó ambos jobs con \`success\`.
 
-- Artefacto: `juego-android-exploration-debug` (ID `17890698238`).
-- Archivo: `juego-android-exploration-debug.apk`.
-- Tamaño: **171.146.055 bytes**.
-- SHA-256: `7b0f3f45206e71e2730f1624f6c8fac3f44133d171925c958850ed2cdbce4d3c`.
-- ABI incluidas: ARM64-v8a y x86_64.
-- Target SDK: 36; exportación Gradle; seis bibliotecas nativas sin compresión y compatibles con ELF de 16 KB.
+- Artefacto: \`juego-android-exploration-debug\` (ID \`17892973062\`).
+- Archivo: \`juego-android-exploration-debug.apk\`.
+- Tamaño: **171.153.775 bytes**.
+- SHA-256: \`d280e1f86091171941df6e873090e64d8fd234f6606abf074bf3bf384becba4e\`.
+- ABI ARM64-v8a y x86_64; target SDK 36; exportación Gradle; seis bibliotecas nativas sin compresión y compatibles con ELF de 16 KB.
 - Retención del artefacto hasta el **25 de enero de 2027**.
 
-La CI confirmó en headless el procesado completo de las mallas iniciales y los métodos de salto táctil y por teclado. El terreno se mantiene oculto hasta confirmar las mallas y la colisión real bajo el punto de aparición. El emulador Android API 36 x86_64 de 16 KB instaló y abrió la aplicación: `VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS`.
+CI headless confirmó \`VOXEL_BLOCK_INTERACTION: PASS\` y \`VOXEL_EDITED_TERRAIN_MESHES: PASS\`; el emulador Android API 36 x86_64 de 16 KB confirmó \`VOXEL_EXPLORATION_ANDROID_EMULATOR_TEST: PASS\`. El ZIP del artefacto y el APK pasaron \`unzip -t\`, y el checksum interno devolvió \`OK\`.
 
-El ZIP del artefacto pasó `unzip -t`; el checksum incluido se comprobó con `sha256sum -c` y devolvió `OK`. Esta es una compilación DEBUG de pruebas, no una versión final.
-
-**Antes de instalar:** desinstala la build DEBUG anterior, ya que cada ejecución de CI usa una clave de firma temporal diferente. La operación elimina los datos de esa instalación.
-
-El director confirmó que probó esta build en su teléfono Android y que funcionan correctamente la aparición, el movimiento, la carga completa del terreno antes de mostrarlo, el botón de salto y el HUD sin rótulos. La validación física del prototipo de exploración queda cerrada; el rendimiento sostenido todavía no está medido.
+**Pendiente:** prueba en teléfono físico de la colocación, rotura dinámica al mover la vista y sensaciones del alcance (6 unidades) y tiempo (0,7 s). Desinstala la APK DEBUG anterior antes de instalar esta nueva, porque usa una clave de firma temporal distinta.
