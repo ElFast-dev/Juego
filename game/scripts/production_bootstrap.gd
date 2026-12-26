@@ -305,7 +305,7 @@ func _validate_terrain(terrain: Node3D, builder: Object, player: CharacterBody3D
 		)
 		return
 
-	if not _run_block_interaction_smoke_test(terrain, player, surface):
+	if not await _run_block_interaction_smoke_test(terrain, player, surface):
 		return
 	if not await _wait_for_initial_meshes(terrain):
 		return
