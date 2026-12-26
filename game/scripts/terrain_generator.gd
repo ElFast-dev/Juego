@@ -1,3 +1,4 @@
+@tool
 extends VoxelGeneratorScript
 ## Generador procedural de relieve. Estos métodos no acceden al SceneTree.
 
