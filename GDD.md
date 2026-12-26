@@ -250,6 +250,7 @@ Estas cuestiones no deben resolverse por suposición:
 | 2026-12-25 | [TERMINADO] | Se publicó y verificó una nueva APK universal (171.130.374 bytes, SHA-256 `b0195f1ff2ad66b7050e2113a45df99382cebc47d413e41db8188ce8cc4d9b64`); sus comprobaciones estáticas y empaquetado Gradle pasaron. | GitHub Actions 51870598047, artifact 17881194864. |
 | 2026-12-25 | [TERMINADO] | Prueba de arranque ARM64 físico completada según reporte del director: instaló y abrió sin fallos reportados; observó la escena mínima con superficie blanca y fondo gris. | Reporte del director en el chat; escena `prototypes/voxel_android/tests/voxel_smoke.gd`. |
 | 2026-12-25 | [APROBADO] | Godot 4.8 estable queda adoptado como motor de producción y Voxel Tools GDExtension v1.7x como tecnología voxel del proyecto; exportación Android Gradle sin compresión nativa como base técnica validada. | Aprobación explícita del director en el chat, tras validación en CI y teléfono ARM64 físico. |
+| 2026-12-25 | [EN DESARROLLO] | Estructura inicial de producción en `game/`, instalador verificable de Voxel Tools, preset Android Gradle y automatización de compilación/validación. | Alcance autorizado explícitamente por el director; commit `3a6dfd3`. |
 | 2026-12-25 | [PROPUESTA] | Adoptar Godot 4.8 estable + Voxel Tools GDExtension v1.7x como base tecnológica de producción; rendimiento a escala aún pendiente de perfilado. | Recomendación técnica tras pruebas CI y teléfono ARM64 físico. |
 
 ---
@@ -442,7 +443,7 @@ La APK de las publicaciones anteriores (workflow 51869131034 / artifact 17881177
 **[APROBADO] Tecnología de producción:** Godot 4.8 estable + Voxel Tools GDExtension v1.7x. El director aprobó expresamente esta combinación el 2026-12-25 después de revisar los resultados de CI, la compatibilidad ELF de 16 KB, el emulador Android API 36 y el arranque ARM64 físico. La adopción tecnológica no demuestra todavía el rendimiento de un mundo grande ni de una simulación compleja: se deberán medir CPU/GPU, memoria, temperatura y batería cuando exista un prototipo autorizado y se definan dispositivos objetivo.
 
 
-## 19. Estructura inicial del proyecto de producción
+## 24. Estructura inicial del proyecto de producción
 
 **[EN DESARROLLO]** Se autorizó crear una base de producción independiente en `game/`, sin iniciar el desarrollo de mecánicas ni contenido jugable.
 
